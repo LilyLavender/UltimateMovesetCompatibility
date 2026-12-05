@@ -45,6 +45,8 @@ import AddPluginPage from '@/views/AddPluginPage.vue'
 import RepoReleasesPage from '@/views/RepoReleasesPage.vue'
 // Hooks
 import HooksPage from '@/views/HooksPage.vue'
+import ConstantsPage from '@/views/ConstantsPage.vue'
+import ConstantsGuide from '@/views/ConstantsGuide.vue'
 import AddHook from '@/views/AddHook.vue'
 import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
@@ -201,6 +203,18 @@ const routes = [
     meta: { title: 'Editing Modder Page' },
     props: true,
     beforeEnter: createModderEditGuard(),
+  },
+  {
+    path: '/constants',
+    name: 'Constants',
+    component: ConstantsPage,
+    meta: { title: 'Global constants' },
+  },
+  {
+    path: '/constants-guide',
+    name: 'ConstantsGuide',
+    component: ConstantsGuide,
+    meta: { title: 'About global constants' },
   },
   {
     path: '/hooks',

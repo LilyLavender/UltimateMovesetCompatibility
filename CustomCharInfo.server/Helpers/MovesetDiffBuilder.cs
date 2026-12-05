@@ -11,7 +11,8 @@ namespace CustomCharInfo.server.Helpers
     public static class MovesetDiffBuilder
     {
         // credits is the request's credited modders as MovesetCredits.FromDto read them; moveset.MovesetModders needs Roles loaded.
-        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits)
+        // constants is the request's validated list, or null when the request leaves them unchanged.
+        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits, List<MovesetConstant>? constants = null)
         {
             var creditIds = credits.Select(c => c.ModderId).ToHashSet();
 
@@ -95,6 +96,7 @@ namespace CustomCharInfo.server.Helpers
                 Articles      = string.Join(", ", moveset.MovesetArticles
                     .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
                     .OrderBy(x => x)),
+                Constants     = MovesetConstants.Describe(moveset.MovesetConstants),
             };
 
             var newModders = string.Join(", ", credits
@@ -148,6 +150,7 @@ namespace CustomCharInfo.server.Helpers
                 ("Dependencies",    snap.Dependencies,      newDeps),
                 ("Hooks",           snap.Hooks,             newHooks),
                 ("Articles",        snap.Articles,          newArticles),
+                ("Constants",       snap.Constants,         constants == null ? snap.Constants : MovesetConstants.Describe(constants)),
             });
 
             return diff;

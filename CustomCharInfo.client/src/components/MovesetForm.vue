@@ -302,6 +302,15 @@
         />
       </FormSection>
 
+      <FormSection id="constants" title="Global constants">
+        <MovesetConstantsEditor
+          v-model="form.constants"
+          :used-constants="usedConstants"
+          :moveset-id="props.movesetId"
+          :character-name="form.moddedCharName"
+        />
+      </FormSection>
+
       <!-- Plugins (only available once the moveset exists) -->
       <MovesetPluginsPanel
         v-if="isEditMode && props.movesetId"
@@ -373,6 +382,7 @@ import MovesetIdentityFields from '@/components/MovesetIdentityFields.vue'
 import MovesetLinksSection from '@/components/MovesetLinksSection.vue'
 import MovesetArticlesEditor from '@/components/MovesetArticlesEditor.vue'
 import MovesetHooksEditor from '@/components/MovesetHooksEditor.vue'
+import MovesetConstantsEditor from '@/components/MovesetConstantsEditor.vue'
 import { useImageUpload, isStagedFile } from '@/composables/useImageUpload'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import thumbhUnknown from '@/assets/thumb_h_unknown.png'
@@ -401,6 +411,7 @@ const sections = [
   { id: 'functions', label: 'Function usage' },
   { id: 'articles', label: 'Articles' },
   { id: 'hooks', label: 'Hooks' },
+  { id: 'constants', label: 'Constants' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'advanced', label: 'Advanced' },
 ]
@@ -469,6 +480,7 @@ const form = ref({
   // Articles & Hooks
   articles: [],
   hooks: [],
+  constants: [],
   // Advanced
   isJokeMoveset: false,
   subtitle: '',
@@ -561,8 +573,14 @@ const toggleOnCard = (id) => {
 const dependencies = ref([])
 const articles = ref([])
 const hooks = ref([])
+const usedConstants = ref([])
 
 onMounted(async () => {
+  api
+    .get('/constants')
+    .then((res) => (usedConstants.value = res.data))
+    .catch(() => {})
+
   const [
     vanillaCharsRes,
     seriesRes,
@@ -627,6 +645,12 @@ onMounted(async () => {
           offset: h.hook.offset,
           hookDescription: h.hook.description,
           description: h.description,
+        })) || []
+      form.value.constants =
+        res.data.movesetConstants?.map((c) => ({
+          value: c.value,
+          kind: c.kind,
+          description: c.description ?? '',
         })) || []
     } catch (err) {
       console.error(err)

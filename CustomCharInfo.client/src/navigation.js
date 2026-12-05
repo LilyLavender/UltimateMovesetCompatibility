@@ -34,16 +34,17 @@ export const headerItems = [
 
 export const menus = {
   movesets: [
-    { label: 'All movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
+    { label: 'Movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
     { label: 'Moveset table', to: { name: 'MovesetsList' }, icon: 'mdi-table' },
     { label: 'Slot grid', to: { name: 'SlotGrid' }, icon: 'mdi-grid' },
     {
-      label: 'Compatibility check',
+      label: 'Compatibility',
       to: { name: 'CompatibilityCheck' },
       icon: 'mdi-swap-horizontal',
     },
     { label: 'Plugin lookup', to: { name: 'PluginLookup' }, icon: 'mdi-file-search' },
     { label: 'Hooks', to: { name: 'Hooks' }, icon: 'mdi-hook' },
+    { label: 'Constants', to: { name: 'Constants' }, icon: 'mdi-pound' },
     { divider: true, show: isModder },
     { label: 'Submit a moveset', to: { name: 'AddMoveset' }, icon: 'mdi-plus', show: isModder },
   ],
@@ -86,16 +87,17 @@ export const menus = {
 export const subnavs = {
   movesets: {
     items: [
-      { label: 'All movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
+      { label: 'Movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
       { label: 'Table', to: { name: 'MovesetsList' }, icon: 'mdi-table' },
       { label: 'Slot grid', to: { name: 'SlotGrid' }, icon: 'mdi-grid' },
       {
-        label: 'Compatibility check',
+        label: 'Compatibility',
         to: { name: 'CompatibilityCheck' },
         icon: 'mdi-swap-horizontal',
       },
       { label: 'Plugin lookup', to: { name: 'PluginLookup' }, icon: 'mdi-file-search' },
       { label: 'Hooks', to: { name: 'Hooks' }, icon: 'mdi-hook' },
+      { label: 'Constants', to: { name: 'Constants' }, icon: 'mdi-pound' },
     ],
     // `on` limits an action to those pages of the hub. Without it the action shows on every page.
     actions: [
@@ -286,6 +288,7 @@ export const contextualRoutes = [
   'OpenSource',
   'MovesetSubmissionGuide',
   'ModderCreditGuide',
+  'ConstantsGuide',
   'ImageHostingPage',
   'MovesetDetail',
   'EditMoveset',
@@ -310,6 +313,7 @@ export const sections = {
     'PluginLookup',
     'AddPlugin',
     'Hooks',
+    'Constants',
     'AddHook',
     'EditHook',
     'MovesetDetail',

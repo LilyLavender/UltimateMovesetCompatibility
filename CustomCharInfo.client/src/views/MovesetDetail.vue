@@ -245,14 +245,16 @@
 
       <!-- Tables full width under both columns -->
       <div
-        v-if="moveset.movesetArticles.length || moveset.movesetHooks.length"
+        v-if="moveset.movesetArticles.length || moveset.movesetHooks.length || constants.length"
         class="tables"
         :class="{ 'tables--stacked': stackTables }"
       >
         <section
           v-if="moveset.movesetArticles.length"
           class="panel panel--table"
-          :class="{ 'panel--table-right': stackTables || !moveset.movesetHooks.length }"
+          :class="{
+            'panel--table-right': stackTables || !(moveset.movesetHooks.length || constants.length),
+          }"
         >
           <h3 class="panel__title panel__title--inset">
             Articles
@@ -308,6 +310,32 @@
             </tbody>
           </v-table>
         </section>
+
+        <section v-if="constants.length" class="panel panel--table panel--table-right">
+          <h3 class="panel__title panel__title--inset">
+            Global constants
+            <span class="panel__count">{{ constants.length }}</span>
+          </h3>
+          <v-table density="compact">
+            <thead>
+              <tr>
+                <th>Value</th>
+                <th>Kind</th>
+                <th>What it is used for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="mc in constants" :key="mc.value">
+                <td class="mono cell-nowrap">{{ formatOffset(mc.value) }}</td>
+                <td>{{ CONSTANT_KIND_NAMES[mc.kind] }}</td>
+                <td class="muted">
+                  <template v-if="mc.description">{{ mc.description }}</template>
+                  <em v-else>(unknown usage)</em>
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </section>
       </div>
     </div>
   </div>
@@ -321,7 +349,14 @@ import axios from 'axios'
 import api from '@/services/api'
 import movesetHeroUnknown from '@/assets/moveset_hero_unknown.png'
 import seriesIconUnknown from '@/assets/series_icon_unknown.png'
-import { GB_WIP_URL, MODS_WIKI_URL, ItemType, AcceptanceState, ReleaseState } from '@/globals'
+import {
+  GB_WIP_URL,
+  MODS_WIKI_URL,
+  ItemType,
+  AcceptanceState,
+  ReleaseState,
+  CONSTANT_KIND_NAMES,
+} from '@/globals'
 import { dateOnlyStringToLocalDate } from '@/services/dateOnly'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
@@ -393,11 +428,13 @@ const canEdit = computed(() => !!moveset.value?.canEdit)
 
 const singleModder = computed(() => moveset.value?.movesetModders?.length === 1)
 
-// Short article and hook lists stack in the right column, long ones get a column each
+const constants = computed(() => moveset.value?.movesetConstants ?? [])
+
+// Short article, hook, and constant lists stack in the right column, long ones get a column each
 const stackTables = computed(() => {
   const m = moveset.value
   if (!m) return false
-  return m.movesetArticles.length + m.movesetHooks.length < 10
+  return m.movesetArticles.length + m.movesetHooks.length + constants.value.length < 10
 })
 
 const slotsLabel = computed(() => {
@@ -409,7 +446,7 @@ const slotsLabel = computed(() => {
 const gamebananaUpdatedAt = ref(null)
 const GAMEBANANA_UPDATE_STATES = [ReleaseState.Released, ReleaseState.PendingUpdate]
 
-// Only released movesets can have last update dates 
+// Only released movesets can have last update dates
 async function loadGamebananaUpdate(data) {
   const modId = modIdFromUrl(data.modPageUrl)
   if (!modId || !GAMEBANANA_UPDATE_STATES.includes(data.releaseState?.releaseStateId)) return

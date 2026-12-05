@@ -768,6 +768,40 @@ namespace CustomCharInfo.server.Migrations
                     b.ToTable("MovesetDependencies");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetConstant", b =>
+                {
+                    b.Property<int>("MovesetConstantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MovesetConstantId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovesetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("MovesetConstantId");
+
+                    b.HasIndex("MovesetId", "Value")
+                        .IsUnique();
+
+                    b.ToTable("MovesetConstants");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetEditor", b =>
                 {
                     b.Property<int>("MovesetId")
@@ -1498,6 +1532,17 @@ namespace CustomCharInfo.server.Migrations
                     b.Navigation("Moveset");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetConstant", b =>
+                {
+                    b.HasOne("CustomCharInfo.server.Models.Moveset", "Moveset")
+                        .WithMany("MovesetConstants")
+                        .HasForeignKey("MovesetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Moveset");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetEditor", b =>
                 {
                     b.HasOne("CustomCharInfo.server.Models.Modder", "Modder")
@@ -1719,6 +1764,8 @@ namespace CustomCharInfo.server.Migrations
             modelBuilder.Entity("CustomCharInfo.server.Models.Moveset", b =>
                 {
                     b.Navigation("MovesetArticles");
+
+                    b.Navigation("MovesetConstants");
 
                     b.Navigation("MovesetDependencies");
 

@@ -128,6 +128,18 @@ export const ContributionRole = Object.freeze({
   Other: 8,
 })
 
+export const ConstantKind = Object.freeze({
+  Flag: 1,
+  Int: 2,
+  Float: 3,
+})
+
+export const CONSTANT_KIND_NAMES = Object.freeze({
+  [ConstantKind.Flag]: 'Flag',
+  [ConstantKind.Int]: 'Int',
+  [ConstantKind.Float]: 'Float',
+})
+
 export const CONTRIBUTION_ROLE_NAMES = Object.freeze({
   [ContributionRole.Coding]: 'Coding',
   [ContributionRole.Animation]: 'Animation',

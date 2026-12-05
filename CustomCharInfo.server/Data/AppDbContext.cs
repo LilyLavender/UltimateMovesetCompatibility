@@ -22,6 +22,7 @@ namespace CustomCharInfo.server.Data
         public DbSet<MovesetArticle> MovesetArticles { get; set; }
         public DbSet<Hook> Hooks { get; set; }
         public DbSet<MovesetHook> MovesetHooks { get; set; }
+        public DbSet<MovesetConstant> MovesetConstants { get; set; }
         public DbSet<HookableStatus> HookableStatuses { get; set; }
         public DbSet<GameVersion> GameVersions { get; set; }
         public DbSet<GameVersionShift> GameVersionShifts { get; set; }
@@ -94,6 +95,16 @@ namespace CustomCharInfo.server.Data
 
             modelBuilder.Entity<MovesetHook>()
                 .HasKey(mh => new { mh.MovesetId, mh.HookId });
+
+            modelBuilder.Entity<MovesetConstant>()
+                .HasIndex(mc => new { mc.MovesetId, mc.Value })
+                .IsUnique();
+
+            modelBuilder.Entity<MovesetConstant>()
+                .HasOne(mc => mc.Moveset)
+                .WithMany(m => m.MovesetConstants)
+                .HasForeignKey(mc => mc.MovesetId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MovesetLike>()
                 .HasKey(ml => new { ml.MovesetId, ml.UserId });

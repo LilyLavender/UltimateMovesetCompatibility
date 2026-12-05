@@ -151,8 +151,15 @@
                     <span v-else-if="pair.articleCount" class="group-pair__hooks">
                       {{ pair.articleCount }} shared article{{ pair.articleCount === 1 ? '' : 's' }}
                     </span>
+                    <span v-else-if="pair.constantValues.length" class="group-pair__hooks">
+                      shared constant{{ pair.constantValues.length === 1 ? '' : 's' }}:
+                      {{ pair.constantValues.map(formatOffset).join(', ') }}
+                    </span>
                     <span v-else-if="pair.slotConflict" class="group-pair__hooks">
                       {{ SLOT_CONFLICT_SHORT[pair.slotConflict] }}
+                    </span>
+                    <span v-else-if="pair.globalOpff === GlobalOpff.Both" class="group-pair__hooks">
+                      both use a global OPFF
                     </span>
                   </div>
 
@@ -337,6 +344,25 @@
                   <li v-if="!result.a.movesetHooks.length" class="compare-none">none</li>
                 </ul>
               </div>
+              <div class="compare-section">
+                <span class="compare-label">Constants ({{ result.a.constants.length }})</span>
+                <ul class="compare-list">
+                  <li
+                    v-for="c in result.a.constants"
+                    :key="c.value"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                  >
+                    <v-icon
+                      v-if="result.conflictingConstants.has(c.value)"
+                      size="x-small"
+                      class="conflict-icon"
+                      >mdi-alert</v-icon
+                    >
+                    {{ formatOffset(c.value) }}
+                  </li>
+                  <li v-if="!result.a.constants.length" class="compare-none">none</li>
+                </ul>
+              </div>
             </div>
 
             <div class="compare-divider" />
@@ -401,6 +427,25 @@
                   <li v-if="!result.b.movesetHooks.length" class="compare-none">none</li>
                 </ul>
               </div>
+              <div class="compare-section">
+                <span class="compare-label">Constants ({{ result.b.constants.length }})</span>
+                <ul class="compare-list">
+                  <li
+                    v-for="c in result.b.constants"
+                    :key="c.value"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                  >
+                    <v-icon
+                      v-if="result.conflictingConstants.has(c.value)"
+                      size="x-small"
+                      class="conflict-icon"
+                      >mdi-alert</v-icon
+                    >
+                    {{ formatOffset(c.value) }}
+                  </li>
+                  <li v-if="!result.b.constants.length" class="compare-none">none</li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -453,6 +498,7 @@ import AppLoading from '@/components/AppLoading.vue'
 import Skeleton from '@/components/Skeleton.vue'
 
 const SlotConflict = { Fixed: 'fixed', Reslot: 'reslot' }
+const GlobalOpff = { Both: 'both', One: 'one' }
 const SLOT_CONFLICT_SHORT = {
   [SlotConflict.Fixed]: 'same slots, neither can be moved',
   [SlotConflict.Reslot]: 'same slots, one must be moved',
@@ -598,6 +644,8 @@ const buildPredictedPairs = async () => {
     hookOffsets: p.conflictingHooks.map((h) => h.offset),
     articleCount: p.conflictingArticleIds.length,
     slotConflict: p.slotConflict,
+    constantValues: (p.conflictingConstants ?? []).map((c) => c.value),
+    globalOpff: p.globalOpff,
   }))
   pairs.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity])
   return pairs
@@ -689,6 +737,7 @@ const comparisonSide = (row) =>
     },
     movesetArticles: (row.articles ?? []).map((article) => ({ article })),
     movesetHooks: (row.hooks ?? []).map((hook) => ({ hook })),
+    constants: row.constants ?? [],
   }
 
 const runCheck = async () => {
@@ -722,8 +771,16 @@ const runCheck = async () => {
     const pair = predictRes.data.pairs[0]
     const conflictingHookIds = new Set(pair.conflictingHookIds)
     const conflictingArticleIds = new Set(pair.conflictingArticleIds)
+    const conflictingConstants = new Set((pair.conflictingConstants ?? []).map((c) => c.value))
 
     const issues = []
+
+    for (const value of conflictingConstants) {
+      issues.push({
+        severity: 'warning',
+        message: `Both movesets use global constant ${formatOffset(value)}. This could lead to unexpected functionality.`,
+      })
+    }
 
     for (const hookId of conflictingHookIds) {
       const mhA = (a.movesetHooks ?? []).find((h) => h.hook.hookId === hookId)
@@ -783,7 +840,21 @@ const runCheck = async () => {
       }
     }
 
-    result.value = { issues, a, b, conflictingHookIds, conflictingArticleIds }
+    if (pair.globalOpff === GlobalOpff.Both) {
+      issues.push({
+        severity: 'warning',
+        message:
+          'Both movesets use a global OPFF. Each runs for every fighter in the match, so they may interfere with each other.',
+      })
+    } else if (pair.globalOpff === GlobalOpff.One) {
+      const [withOpff, other] = a.hasGlobalOpff ? [a, b] : [b, a]
+      issues.push({
+        severity: 'note',
+        message: `${withOpff.moddedCharName} uses a global OPFF, which runs for every fighter in the match, including ${other.moddedCharName}.`,
+      })
+    }
+
+    result.value = { issues, a, b, conflictingHookIds, conflictingArticleIds, conflictingConstants }
   } catch {
     result.value = {
       issues: [{ severity: 'error', message: 'Failed to load moveset data. Please try again.' }],
@@ -791,6 +862,7 @@ const runCheck = async () => {
       b: null,
       conflictingHookIds: new Set(),
       conflictingArticleIds: new Set(),
+      conflictingConstants: new Set(),
     }
   } finally {
     checking.value = false
@@ -1488,7 +1560,8 @@ onMounted(async () => {
 .issue-item--warning {
   --tone: var(--warn);
 }
-.issue-item--error {
+.issue-item--error,
+.issue-item--note {
   --tone: var(--tx-3);
 }
 

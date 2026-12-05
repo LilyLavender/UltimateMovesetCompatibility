@@ -165,6 +165,50 @@ namespace CustomCharInfo.server.Tests.Controllers
             Assert.Equal("mario_TestArticle", Read<string>(Assert.Single(articles), "Name"));
         }
 
+        private void AddConstant(int movesetId, string value, int kind = ConstantKinds.Flag)
+        {
+            _db.Context.MovesetConstants.Add(new MovesetConstant { MovesetId = movesetId, Value = value, Kind = kind });
+            _db.Context.SaveChanges();
+        }
+
+        private async Task<object> PredictPair()
+        {
+            var ok = Assert.IsType<OkObjectResult>(await CreateController().PredictCompatibility("1,2"));
+            return ((System.Collections.IEnumerable)Read<object>(ok.Value!, "Pairs")).Cast<object>().Single();
+        }
+
+        [Fact]
+        public async Task Predict_SharedConstant_IsAWarning_AndNamesIt()
+        {
+            AddMoveset(1, "aone");
+            AddMoveset(2, "btwo", "luigi");
+            AddConstant(1, "1F", ConstantKinds.Int);
+            AddConstant(1, "20");
+            AddConstant(2, "1F");
+
+            var pair = await PredictPair();
+
+            Assert.Equal("warning", Read<string>(pair, "Severity"));
+            var constants = ((System.Collections.IEnumerable)Read<object>(pair, "ConflictingConstants")).Cast<object>().ToList();
+            Assert.Equal("1F", Read<string>(Assert.Single(constants), "Value"));
+        }
+
+        [Theory]
+        [InlineData(true, true, "both", "warning")]
+        [InlineData(true, false, "one", "compatible")]
+        [InlineData(false, null, null, "compatible")]
+        public async Task Predict_GlobalOpff_WarnsOnlyWhenBothHaveIt(bool? first, bool? second, string? expected, string severity)
+        {
+            AddMoveset(1, "aone").HasGlobalOpff = first;
+            AddMoveset(2, "btwo", "luigi").HasGlobalOpff = second;
+            _db.Context.SaveChanges();
+
+            var pair = await PredictPair();
+
+            Assert.Equal(expected, Read<string?>(pair, "GlobalOpff"));
+            Assert.Equal(severity, Read<string>(pair, "Severity"));
+        }
+
         [Fact]
         public async Task PredictBatch_LimitsAreItsOwn()
         {

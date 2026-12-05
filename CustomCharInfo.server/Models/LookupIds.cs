@@ -91,4 +91,21 @@ namespace CustomCharInfo.server.Models
         // Roles that count on a modder's profile. Other is stored and shown on the moveset page only.
         public static readonly int[] ProfileVisible = { Coding, Animation, Modelling, Rendering, Sounds, Effects, ConceptDesign };
     }
+
+    public static class ConstantKinds
+    {
+        public const int Flag = 1;
+        public const int Int = 2;
+        public const int Float = 3;
+
+        public static readonly int[] All = { Flag, Int, Float };
+
+        public static string Name(int kind) => kind switch
+        {
+            Flag => "Flag",
+            Int => "Int",
+            Float => "Float",
+            _ => kind.ToString(),
+        };
+    }
 }

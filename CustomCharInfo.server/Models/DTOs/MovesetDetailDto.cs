@@ -47,6 +47,7 @@ namespace CustomCharInfo.server.Models.DTOs
         public List<MovesetModderDetailDto> MovesetModders { get; set; }
         public List<MovesetArticleDetailDto> MovesetArticles { get; set; }
         public List<MovesetHookDetailDto> MovesetHooks { get; set; }
+        public List<MovesetConstantDto> MovesetConstants { get; set; }
 
         public string ThumbhImageUrl { get; set; }
         public string MovesetHeroImageUrl { get; set; }

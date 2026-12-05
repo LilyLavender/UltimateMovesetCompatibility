@@ -145,6 +145,10 @@ namespace CustomCharInfo.server.Controllers
                     m.SlotsEnd,
                     m.IsSlottable,
                     m.VanillaCharInternalName,
+                    m.HasGlobalOpff,
+                    Constants = m.MovesetConstants
+                        .Select(mc => new { mc.Value, mc.Kind })
+                        .ToList(),
                     Hooks = m.MovesetHooks
                         .Select(mh => new { mh.HookId, mh.Hook.HookableStatusId, mh.Hook.Offset, mh.Hook.Description })
                         .ToList(),
@@ -218,6 +222,21 @@ namespace CustomCharInfo.server.Controllers
                         Escalate(slotConflict == "fixed" ? "incompatible" : "warning");
                     }
 
+                    // Two movesets on the same global constant can change each other's values or run code at the wrong time
+                    var conflictingConstants = a.Constants
+                        .Where(c => b.Constants.Any(x => x.Value == c.Value))
+                        .OrderBy(c => OffsetFormat.ToLong(c.Value))
+                        .Select(c => new { c.Value, c.Kind })
+                        .ToList();
+                    if (conflictingConstants.Count > 0)
+                        Escalate("warning");
+
+                    // Two global OPFFs can clash if not configured properly
+                    int opffCount = (a.HasGlobalOpff == true ? 1 : 0) + (b.HasGlobalOpff == true ? 1 : 0);
+                    string? globalOpff = opffCount == 2 ? "both" : opffCount == 1 ? "one" : null;
+                    if (opffCount == 2)
+                        Escalate("warning");
+
                     pairs.Add(new
                     {
                         Moveset1 = new { MovesetId = a.MovesetId, a.SlottedId },
@@ -233,7 +252,9 @@ namespace CustomCharInfo.server.Controllers
                             .Where(x => conflictingArticleIds.Contains(x.ArticleId))
                             .Select(x => new { x.ArticleId, x.Name })
                             .ToList(),
-                        SlotConflict = slotConflict
+                        SlotConflict = slotConflict,
+                        ConflictingConstants = conflictingConstants,
+                        GlobalOpff = globalOpff
                     });
 
                     if (SeverityRank(pairSeverity) > SeverityRank(overallSeverity))

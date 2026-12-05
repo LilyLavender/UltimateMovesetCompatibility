@@ -2,9 +2,8 @@
   <PageShell title="Public API" tier="narrow">
     <div class="prose">
       <p>
-        UMC exposes a read-only public API for looking up movesets, series, hooks, and plugin
-        versions, and for checking predicted compatibility between movesets. It's free to use and
-        doesn't require an API key.
+        UMC exposes a read-only public API for looking up movesets, series, hooks, global constants, plugin versions, and for checking compatibility between movesets.
+        It's free to use and doesn't require an API key.
       </p>
 
       <p>Movesets can be looked up by their SlottedId or UMC's internal database ID.</p>

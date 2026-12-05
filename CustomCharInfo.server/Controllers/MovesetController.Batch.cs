@@ -92,12 +92,17 @@ namespace CustomCharInfo.server.Controllers
                     m.SlotsStart,
                     m.SlotsEnd,
                     m.ModPageUrl,
+                    m.HasGlobalOpff,
                     Dependencies = m.MovesetDependencies
                         .Select(md => new { md.DependencyId, md.Dependency.Name, md.Dependency.DownloadLink })
                         .ToList(),
                     Hooks = m.MovesetHooks
                         .OrderBy(mh => mh.SortOrder)
                         .Select(mh => new { mh.HookId, mh.Hook.Offset, mh.Hook.HookableStatusId })
+                        .ToList(),
+                    Constants = m.MovesetConstants
+                        .OrderBy(mc => mc.SortOrder)
+                        .Select(mc => new { mc.Value, mc.Kind, mc.Description })
                         .ToList(),
                     Articles = m.MovesetArticles
                         .OrderBy(ma => ma.SortOrder)
@@ -136,6 +141,8 @@ namespace CustomCharInfo.server.Controllers
                 result["dependencies"] = hidden ? null : extra.Dependencies;
                 result["hooks"] = hidden ? null : extra.Hooks;
                 result["articles"] = hidden ? null : extra.Articles;
+                result["constants"] = hidden ? null : extra.Constants;
+                result["hasGlobalOpff"] = hidden ? null : extra.HasGlobalOpff;
                 return result;
             }).ToList();
 

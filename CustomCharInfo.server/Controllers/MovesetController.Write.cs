@@ -33,8 +33,13 @@ namespace CustomCharInfo.server.Controllers
             if (slottedIdTaken)
                 return Conflict("A moveset with this SlottedId already exists.");
 
+            var constants = MovesetConstants.Build(dto.Constants, out var constantError);
+            if (constants == null)
+                return BadRequest(constantError);
+
             var moveset = new Moveset
             {
+                MovesetConstants = constants,
                 MovesetModders = MovesetCredits.ToEntities(credits),
                 MovesetEditors = BuildEditors(dto, credits),
                 MovesetDependencies = dto.DependencyIds?.Select(id => new MovesetDependency { DependencyId = id }).ToList() ?? new List<MovesetDependency>(),
@@ -197,6 +202,7 @@ namespace CustomCharInfo.server.Controllers
                 .Include(m => m.MovesetDependencies)
                 .Include(m => m.MovesetHooks)
                 .Include(m => m.MovesetArticles)
+                .Include(m => m.MovesetConstants)
                 .FirstOrDefaultAsync(m => m.MovesetId == id);
 
             if (moveset == null)
@@ -232,6 +238,14 @@ namespace CustomCharInfo.server.Controllers
                 return BadRequest("DependencyIds, Hooks, and Articles must be present (even if empty).");
             }
 
+            List<MovesetConstant>? constants = null;
+            if (dto.Constants != null)
+            {
+                constants = MovesetConstants.Build(dto.Constants, out var constantError);
+                if (constants == null)
+                    return BadRequest(constantError);
+            }
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -246,7 +260,7 @@ namespace CustomCharInfo.server.Controllers
                 moveset.SlottedId != dto.SlottedId ||
                 moveset.ReplacementId != dto.ReplacementId;
 
-            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits);
+            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits, constants);
 
             MovesetMapper.ApplyScalars(moveset, dto);
 
@@ -276,6 +290,14 @@ namespace CustomCharInfo.server.Controllers
                     SortOrder = i
                 })
                 .ToList();
+
+            // Sync Constants
+            if (constants != null)
+            {
+                _context.MovesetConstants.RemoveRange(moveset.MovesetConstants);
+                foreach (var constant in constants) constant.MovesetId = id;
+                moveset.MovesetConstants = constants;
+            }
 
             // Sync Articles
             _context.MovesetArticles.RemoveRange(moveset.MovesetArticles);

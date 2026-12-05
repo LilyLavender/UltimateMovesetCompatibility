@@ -52,6 +52,7 @@ describe('every named route is reachable', () => {
             'OpenSource',
             'MovesetSubmissionGuide',
             'ModderCreditGuide',
+            'ConstantsGuide',
             'ImageHostingPage',
           ].includes(name)
       )

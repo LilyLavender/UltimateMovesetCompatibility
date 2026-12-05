@@ -123,6 +123,16 @@ namespace CustomCharInfo.server.Helpers
                         }
                     }).ToList(),
 
+                MovesetConstants = m.MovesetConstants
+                    .OrderBy(mc => mc.SortOrder)
+                    .Select(mc => new MovesetConstantDto
+                    {
+                        Value = mc.Value,
+                        Kind = mc.Kind,
+                        Description = mc.Description,
+                        SortOrder = mc.SortOrder
+                    }).ToList(),
+
                 // Stripped again in GetMoveset unless the requester can edit.
                 MovesetEditors = m.MovesetEditors
                     .Select(me => new MovesetEditorDetailDto
