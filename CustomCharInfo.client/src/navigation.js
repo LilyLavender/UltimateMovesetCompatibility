@@ -183,6 +183,12 @@ export const adminTiles = [
         description: 'Choose the featured movesets on the home page.',
       },
       {
+        label: 'Compatibility votes',
+        to: { name: 'CompatibilityVotes' },
+        icon: 'mdi-vote',
+        description: 'See every voted pair and clear not compatible votes.',
+      },
+      {
         label: 'Delete movesets',
         to: { name: 'MovesetDeleteManager' },
         icon: 'mdi-delete-sweep',

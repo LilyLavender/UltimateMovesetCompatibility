@@ -214,6 +214,78 @@ namespace CustomCharInfo.server.Controllers
             return Ok(new { Pairs = pairs, OverallSeverity = overallSeverity });
         }
 
+        // Every pair with at least one vote
+        [HttpGet("admin/pairs")]
+        [Authorize]
+        public async Task<IActionResult> GetVotedPairs()
+        {
+            var requester = await _userManager.GetRequesterAsync(_context, User);
+            if (!requester.IsAdmin()) return Forbid();
+
+            var reports = await _context.CompatibilityReports.AsNoTracking().ToListAsync();
+            var movesets = await _context.Movesets
+                .AsNoTracking()
+                .Select(m => new { m.MovesetId, m.ModdedCharName, m.Subtitle, m.SlottedId })
+                .ToDictionaryAsync(m => m.MovesetId);
+            var voterIds = reports.Select(r => r.UserId).Distinct().ToList();
+            var userNames = await _context.Users
+                .Where(u => voterIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.UserName);
+
+            object Voters(IEnumerable<CompatibilityReport> votes) => votes
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => new
+                {
+                    UserName = userNames.GetValueOrDefault(r.UserId) ?? "(deleted user)",
+                    r.CreatedAt
+                })
+                .ToList();
+
+            object Describe(int id) => movesets.TryGetValue(id, out var m)
+                ? new { MovesetId = id, Name = m.ModdedCharName, m.Subtitle, m.SlottedId }
+                : new { MovesetId = id, Name = $"#{id}", Subtitle = (string?)null, SlottedId = (string?)null };
+
+            var pairs = reports
+                .GroupBy(r => (Lo: Math.Min(r.MovesetId1, r.MovesetId2), Hi: Math.Max(r.MovesetId1, r.MovesetId2)))
+                .Select(g => new
+                {
+                    Moveset1 = Describe(g.Key.Lo),
+                    Moveset2 = Describe(g.Key.Hi),
+                    CompatibleCount = g.Count(r => r.IsCompatible),
+                    IncompatibleCount = g.Count(r => !r.IsCompatible),
+                    CompatibleVotes = Voters(g.Where(r => r.IsCompatible)),
+                    IncompatibleVotes = Voters(g.Where(r => !r.IsCompatible))
+                })
+                .OrderByDescending(p => p.CompatibleCount + p.IncompatibleCount)
+                .ThenByDescending(p => p.IncompatibleCount)
+                .ToList();
+
+            return Ok(pairs);
+        }
+
+        // Clears a pair's not compatible votes
+        [HttpDelete("admin/pairs")]
+        [Authorize]
+        public async Task<IActionResult> RemoveIncompatibleVotes([FromQuery] string moveset1, [FromQuery] string moveset2)
+        {
+            var requester = await _userManager.GetRequesterAsync(_context, User);
+            if (!requester.IsAdmin()) return Forbid();
+
+            var id1 = await MovesetLookup.ResolveMovesetIdAsync(_context, moveset1);
+            var id2 = await MovesetLookup.ResolveMovesetIdAsync(_context, moveset2);
+            if (id1 == null || id2 == null)
+                return NotFound("One or both movesets do not exist.");
+
+            var votes = await _context.CompatibilityReports
+                .Where(r => !r.IsCompatible
+                    && ((r.MovesetId1 == id1 && r.MovesetId2 == id2) || (r.MovesetId1 == id2 && r.MovesetId2 == id1)))
+                .ToListAsync();
+            _context.CompatibilityReports.RemoveRange(votes);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { Removed = votes.Count });
+        }
+
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> SubmitReport([FromBody] CompatibilityReportDto dto)

@@ -48,6 +48,7 @@ import HooksPage from '@/views/HooksPage.vue'
 import AddHook from '@/views/AddHook.vue'
 import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
+import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
 // Blog
 import BlogPage from '@/views/BlogPage.vue'
 import BlogPostForm from '@/components/BlogPostForm.vue'
@@ -334,6 +335,13 @@ const routes = [
     name: 'GameVersions',
     component: GameVersionsPage,
     meta: { title: 'Game Versions' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/compatibility-votes',
+    name: 'CompatibilityVotes',
+    component: CompatibilityVotesPage,
+    meta: { title: 'Compatibility Votes' },
     beforeEnter: createAuthGuard(isAdmin),
   },
   {

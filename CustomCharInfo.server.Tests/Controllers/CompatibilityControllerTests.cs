@@ -137,6 +137,81 @@ namespace CustomCharInfo.server.Tests.Controllers
             Assert.Equal("predicted-incompat", overall);
         }
 
+        private void AddVote(int a, int b, string userId, bool compatible)
+        {
+            _db.Context.CompatibilityReports.Add(new CompatibilityReport
+            {
+                MovesetId1 = a, MovesetId2 = b, UserId = userId, IsCompatible = compatible, CreatedAt = DateTime.UtcNow
+            });
+            _db.Context.SaveChanges();
+        }
+
+        private void SeedVotes()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            SeedData.AddUser(_db.Context, "user-1", userTypeId: UserTypes.User);
+            SeedData.AddUser(_db.Context, "user-2", userTypeId: UserTypes.User);
+            AddMoveset(1, "aone");
+            AddMoveset(2, "btwo");
+            AddMoveset(3, "cthree");
+            AddVote(1, 2, "user-1", compatible: true);
+            AddVote(1, 3, "user-1", compatible: false);
+            AddVote(1, 3, "user-2", compatible: false);
+            AddVote(1, 3, "admin-1", compatible: true);
+        }
+
+        private static T Read<T>(object source, string name) => (T)source.GetType().GetProperty(name)!.GetValue(source)!;
+
+        [Fact]
+        public async Task AdminPairs_NonAdmin_ReturnsForbid()
+        {
+            SeedVotes();
+            var controller = CreateController("user-1");
+
+            Assert.IsType<ForbidResult>(await controller.GetVotedPairs());
+            Assert.IsType<ForbidResult>(await controller.RemoveIncompatibleVotes("1", "3"));
+            Assert.Equal(4, _db.Context.CompatibilityReports.Count());
+        }
+
+        [Fact]
+        public async Task AdminPairs_ListsEveryVotedPair_MostVotedFirst()
+        {
+            SeedVotes();
+
+            var ok = Assert.IsType<OkObjectResult>(await CreateController("admin-1").GetVotedPairs());
+
+            var pairs = ((System.Collections.IEnumerable)ok.Value!).Cast<object>().ToList();
+            Assert.Equal(2, pairs.Count);
+            Assert.Equal("cthree", Read<string>(Read<object>(pairs[0], "Moveset2"), "SlottedId"));
+            Assert.Equal(1, Read<int>(pairs[0], "CompatibleCount"));
+            Assert.Equal(2, Read<int>(pairs[0], "IncompatibleCount"));
+            var voters = ((System.Collections.IEnumerable)Read<object>(pairs[0], "IncompatibleVotes")).Cast<object>().ToList();
+            Assert.Equal(2, voters.Count);
+            var compatibleVoters = ((System.Collections.IEnumerable)Read<object>(pairs[0], "CompatibleVotes")).Cast<object>().ToList();
+            Assert.Single(compatibleVoters);
+            Assert.Equal(0, Read<int>(pairs[1], "IncompatibleCount"));
+        }
+
+        [Fact]
+        public async Task RemoveIncompatibleVotes_ClearsOnlyThatPairsNotCompatibleVotes()
+        {
+            SeedVotes();
+
+            var ok = Assert.IsType<OkObjectResult>(await CreateController("admin-1").RemoveIncompatibleVotes("cthree", "1"));
+
+            Assert.Equal(2, Read<int>(ok.Value!, "Removed"));
+            Assert.Equal(2, _db.Context.CompatibilityReports.Count());
+            Assert.All(_db.Context.CompatibilityReports, r => Assert.True(r.IsCompatible));
+        }
+
+        [Fact]
+        public async Task RemoveIncompatibleVotes_UnknownMoveset_ReturnsNotFound()
+        {
+            SeedVotes();
+
+            Assert.IsType<NotFoundObjectResult>(await CreateController("admin-1").RemoveIncompatibleVotes("1", "nope"));
+        }
+
         private static (string overall, string? slotConflict) ReadPrediction(IActionResult result)
         {
             var ok = Assert.IsType<OkObjectResult>(result);
