@@ -535,123 +535,177 @@ namespace CustomCharInfo.server.Tests.Controllers
             Assert.IsType<NotFoundObjectResult>((await controller.MergePlugin(target.PluginId, 999)).Result);
         }
 
-        private Plugin AddLinkedPlugin(string name, string hash, string? defaultLink, string? versionLink = null, int? dependencyId = null, int? movesetId = null)
+        private Plugin AddLinkedPlugin(string name, string hash, string? link = "https://example.com/ozone")
         {
-            var plugin = new Plugin
-            {
-                Name = name,
-                DefaultLearnMoreUrl = defaultLink,
-                DependencyId = dependencyId,
-                MovesetId = movesetId,
-                OwnerModderId = 2,
-                CreatedAt = DateTime.UtcNow,
-                PluginVersions = new List<PluginVersion>
-                {
-                    new PluginVersion { VersionLabel = "1.0", Hash = hash, LearnMoreUrl = versionLink, SubmittedByUserId = "modder-1", CreatedAt = DateTime.UtcNow, IsCurrent = true }
-                }
-            };
-            _db.Context.Plugins.Add(plugin);
+            var plugin = AddPlugin(name, hash, "1.0");
+            plugin.DefaultLearnMoreUrl = link;
             _db.Context.SaveChanges();
             return plugin;
         }
 
-        private async Task<List<PluginSearchResultDto>> SearchRepoAsync(string repoUrl)
+        private DependencyController CreateDependencyController(string? currentUserId = null)
         {
-            var controller = CreateController("admin-1");
-            var result = await controller.SearchPlugins(null, false, repoUrl);
-            var ok = Assert.IsType<OkObjectResult>(result.Result);
-            return Assert.IsType<List<PluginSearchResultDto>>(ok.Value);
+            var userManager = MockUserManagerFactory.Create(currentUserId, _db.Context.Users);
+            var controller = new DependencyController(_db.Context, userManager.Object);
+            controller.SetFakeUser();
+            return controller;
         }
 
-        [Fact]
-        public async Task SearchByRepo_MatchesDefaultLinkAndVersionLinksIgnoringCase()
+        private void AddMovesetUsingDependency(int dependencyId)
         {
-            var byDefault = AddLinkedPlugin("By default link", Hash1, "https://github.com/Owner/Repo");
-            var byDeeperDefault = AddLinkedPlugin("By deeper default", Hash2, "https://github.com/owner/repo/releases/");
-            var byVersion = AddLinkedPlugin("By version link", Hash3, "https://gamebanana.com/mods/1", "https://github.com/owner/repo/releases/tag/v1", dependencyId: 1);
-            AddLinkedPlugin("Other repo", Hash4, "https://github.com/owner/repository");
-
-            var list = await SearchRepoAsync("owner/repo");
-
-            Assert.Equal(new[] { byDefault.PluginId, byDeeperDefault.PluginId, byVersion.PluginId }, list.Select(p => p.PluginId).ToArray());
-            Assert.Equal(1, list.Single(p => p.PluginId == byVersion.PluginId).DependencyId);
-            Assert.All(list, p => Assert.Equal(1, p.VersionCount));
-        }
-
-        [Fact]
-        public async Task SearchByRepo_AcceptsUrlFormsAndExcludesMovesetPlugins()
-        {
-            _db.Context.Movesets.Add(new Moveset { MovesetId = 1, ModdedCharName = "Waluigi", VanillaCharInternalName = "mario", SlottedId = "slotwaluigi" });
+            _db.Context.Movesets.Add(new Moveset { MovesetId = 77, ModdedCharName = "Test Char", VanillaCharInternalName = "mario", SlottedId = "testchar" });
+            _db.Context.MovesetDependencies.Add(new MovesetDependency { MovesetId = 77, DependencyId = dependencyId });
             _db.Context.SaveChanges();
-            var standalone = AddLinkedPlugin("Standalone", Hash1, "https://github.com/owner/repo");
-            AddLinkedPlugin("Moveset plugin", Hash2, "https://github.com/owner/repo", movesetId: 1);
+        }
 
-            var list = await SearchRepoAsync("https://github.com/owner/repo.git");
+        private static AttachDependencyDto Attach(int? dependencyId = null) => new AttachDependencyDto { DependencyId = dependencyId };
+        private static SaveDependencyDto Save(string name, string link = "https://example.com/dl") => new SaveDependencyDto { Name = name, DownloadLink = link };
 
-            Assert.Equal(standalone.PluginId, Assert.Single(list).PluginId);
+        [Fact]
+        public async Task AttachDependency_NonAdmin_ReturnsForbid()
+        {
+            var plugin = AddLinkedPlugin("Ozone", Hash1);
+
+            var result = await CreateController("modder-1").AttachDependency(plugin.PluginId, Attach());
+
+            Assert.IsType<ForbidResult>(result.Result);
         }
 
         [Fact]
-        public async Task SearchByRepo_BadInput_ReturnsBadRequest()
+        public async Task AttachDependency_NoId_CreatesDependencyFromPlugin()
         {
-            var controller = CreateController("admin-1");
+            var plugin = AddLinkedPlugin("Dionysus", Hash1);
 
-            var result = await controller.SearchPlugins(null, false, "not a repo");
+            var result = await CreateController("admin-1").AttachDependency(plugin.PluginId, Attach());
+
+            var dto = Assert.IsType<PluginDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            var dependency = _db.Context.Dependencies.Single(d => d.Name == "Dionysus");
+            Assert.Equal("https://example.com/ozone", dependency.DownloadLink);
+            Assert.Equal(dependency.DependencyId, dto.DependencyId);
+        }
+
+        [Fact]
+        public async Task AttachDependency_NoId_WithoutLink_ReturnsBadRequest()
+        {
+            var plugin = AddLinkedPlugin("Dionysus", Hash1, link: null);
+
+            var result = await CreateController("admin-1").AttachDependency(plugin.PluginId, Attach());
 
             Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Single(_db.Context.Dependencies);
         }
 
         [Fact]
-        public async Task Batch_NewPluginWithExistingName_ReturnsConflictNamingIt()
+        public async Task AttachDependency_ById_AttachesWhateverThePluginIsCalled()
         {
-            var existing = AddLinkedPlugin("Smash Plugin", Hash1, "https://example.com/a");
+            var plugin = AddLinkedPlugin("libhdr", Hash1, link: null);
+
+            var result = await CreateController("admin-1").AttachDependency(plugin.PluginId, Attach(1));
+
+            var dto = Assert.IsType<PluginDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            Assert.Equal(1, dto.DependencyId);
+            Assert.Single(_db.Context.Dependencies);
+        }
+
+        [Fact]
+        public async Task AttachDependency_DependencyAlreadyHasPlugin_ReturnsConflict()
+        {
+            AddPlugin("HDR", Hash2, "1.0", dependencyId: 1);
+            var byId = AddLinkedPlugin("Other", Hash1);
+            var byName = AddLinkedPlugin("hdr", Hash3);
             var controller = CreateController("admin-1");
 
-            var result = await controller.BatchRegister(new BatchRegisterPluginsDto
-            {
-                NewPlugin = new BatchRegisterNewPluginDto { Name = "  smash plugin ", DefaultLearnMoreUrl = "https://example.com/b" },
-                Versions = new List<BatchRegisterVersionDto> { Row(Hash2) }
-            });
-
-            var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
-            Assert.Contains($"plugin {existing.PluginId}", conflict.Value!.ToString());
-            Assert.Single(_db.Context.Plugins);
-            Assert.Single(_db.Context.PluginVersions);
+            Assert.IsType<ConflictObjectResult>((await controller.AttachDependency(byId.PluginId, Attach(1))).Result);
+            Assert.IsType<ConflictObjectResult>((await controller.AttachDependency(byName.PluginId, Attach())).Result);
         }
 
         [Fact]
-        public async Task Batch_NewPluginWithExistingLink_ReturnsConflict()
+        public async Task DetachDependency_KeepsDependencyAndItsMovesets()
         {
-            AddLinkedPlugin("Original", Hash1, "https://github.com/owner/repo/");
-            var controller = CreateController("admin-1");
+            var plugin = AddPlugin("HDR", Hash1, "1.0", dependencyId: 1);
+            AddMovesetUsingDependency(1);
 
-            var result = await controller.BatchRegister(new BatchRegisterPluginsDto
-            {
-                NewPlugin = new BatchRegisterNewPluginDto { Name = "Different name", DefaultLearnMoreUrl = "https://GitHub.com/owner/repo" },
-                Versions = new List<BatchRegisterVersionDto> { Row(Hash2) }
-            });
+            var result = await CreateController("admin-1").DetachDependency(plugin.PluginId);
 
-            Assert.IsType<ConflictObjectResult>(result.Result);
-            Assert.Single(_db.Context.Plugins);
+            var dto = Assert.IsType<PluginDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            Assert.Null(dto.DependencyId);
+            Assert.Single(_db.Context.Dependencies);
+            Assert.Single(_db.Context.MovesetDependencies);
         }
 
         [Fact]
-        public async Task Batch_NewPluginNameOnlyUsedByMovesetPlugin_IsAllowed()
+        public async Task Dependencies_NonAdmin_ReturnsForbid()
         {
-            _db.Context.Movesets.Add(new Moveset { MovesetId = 1, ModdedCharName = "Waluigi", VanillaCharInternalName = "mario", SlottedId = "slotwaluigi" });
+            var controller = CreateDependencyController("modder-1");
+
+            Assert.IsType<ForbidResult>((await controller.GetDependencies()).Result);
+            Assert.IsType<ForbidResult>((await controller.CreateDependency(Save("Ozone"))).Result);
+            Assert.IsType<ForbidResult>(await controller.DeleteDependency(1));
+        }
+
+        [Fact]
+        public async Task Dependencies_List_CarriesPluginAndMovesetCount()
+        {
+            AddPlugin("libhdr", Hash1, "1.0", dependencyId: 1);
+            AddMovesetUsingDependency(1);
+
+            var result = await CreateDependencyController("admin-1").GetDependencies();
+
+            var list = Assert.IsType<List<AdminDependencyDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            var row = Assert.Single(list);
+            Assert.Equal("libhdr", row.PluginName);
+            Assert.Equal(1, row.MovesetCount);
+        }
+
+        [Fact]
+        public async Task Dependencies_Create_WithoutPlugin_Works_AndRejectsDuplicateAndBadLink()
+        {
+            var controller = CreateDependencyController("admin-1");
+
+            Assert.IsType<OkObjectResult>((await controller.CreateDependency(Save("Ozone"))).Result);
+            Assert.IsType<ConflictObjectResult>((await controller.CreateDependency(Save("ozone"))).Result);
+            Assert.IsType<BadRequestObjectResult>((await controller.CreateDependency(Save("Skyline", "not a link"))).Result);
+            Assert.Equal(2, _db.Context.Dependencies.Count());
+        }
+
+        [Fact]
+        public async Task Dependencies_Update_RenamesAndRejectsTakenName()
+        {
+            var controller = CreateDependencyController("admin-1");
+            await controller.CreateDependency(Save("Ozone"));
+
+            Assert.IsType<NoContentResult>(await controller.UpdateDependency(1, Save("HDR Launcher", "https://example.com/new")));
+            Assert.IsType<ConflictObjectResult>(await controller.UpdateDependency(1, Save("OZONE")));
+            Assert.Equal("HDR Launcher", _db.Context.Dependencies.Find(1)!.Name);
+        }
+
+        [Fact]
+        public async Task Dependencies_Delete_RefusedWhileListed_OtherwiseFreesItsPlugin()
+        {
+            var plugin = AddPlugin("HDR", Hash1, "1.0", dependencyId: 1);
+            AddMovesetUsingDependency(1);
+            var controller = CreateDependencyController("admin-1");
+
+            Assert.IsType<ConflictObjectResult>(await controller.DeleteDependency(1));
+
+            _db.Context.MovesetDependencies.RemoveRange(_db.Context.MovesetDependencies);
             _db.Context.SaveChanges();
-            AddLinkedPlugin("Shared name", Hash1, null, movesetId: 1);
-            var controller = CreateController("admin-1");
-
-            var result = await controller.BatchRegister(new BatchRegisterPluginsDto
-            {
-                NewPlugin = new BatchRegisterNewPluginDto { Name = "Shared name" },
-                Versions = new List<BatchRegisterVersionDto> { Row(Hash2) }
-            });
-
-            Assert.IsType<CreatedAtActionResult>(result.Result);
-            Assert.Equal(2, _db.Context.Plugins.Count());
+            Assert.IsType<NoContentResult>(await controller.DeleteDependency(1));
+            Assert.Empty(_db.Context.Dependencies);
+            Assert.Null(_db.Context.Plugins.Single(p => p.PluginId == plugin.PluginId).DependencyId);
         }
 
+        [Fact]
+        public async Task UpdatePlugin_Rename_TrimsAndRejectsEmptyOrTakenName()
+        {
+            var plugin = AddPlugin("ssbu_dionysus", Hash1, "1.0");
+            AddPlugin("Ozone", Hash2, "1.0");
+            var controller = CreateController("admin-1");
+
+            Assert.IsType<NoContentResult>(await controller.UpdatePlugin(plugin.PluginId, new UpdatePluginDto { Name = "  Dionysus " }));
+            Assert.Equal("Dionysus", _db.Context.Plugins.Single(p => p.PluginId == plugin.PluginId).Name);
+            Assert.IsType<ConflictObjectResult>(await controller.UpdatePlugin(plugin.PluginId, new UpdatePluginDto { Name = "ozone" }));
+            Assert.IsType<BadRequestObjectResult>(await controller.UpdatePlugin(plugin.PluginId, new UpdatePluginDto { Name = "   " }));
+        }
     }
 }

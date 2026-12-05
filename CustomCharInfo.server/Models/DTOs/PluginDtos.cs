@@ -199,6 +199,29 @@ namespace CustomCharInfo.server.Models.DTOs
         public int? DependencyId { get; set; }
     }
 
+    public class AttachDependencyDto
+    {
+        public int? DependencyId { get; set; }
+    }
+
+    public class SaveDependencyDto
+    {
+        [Required, MaxLength(32)]
+        public string Name { get; set; }
+        [Required, MaxLength(500)]
+        public string DownloadLink { get; set; }
+    }
+
+    public class AdminDependencyDto
+    {
+        public int DependencyId { get; set; }
+        public string Name { get; set; }
+        public string DownloadLink { get; set; }
+        public int? PluginId { get; set; }
+        public string? PluginName { get; set; }
+        public int MovesetCount { get; set; }
+    }
+
     public class BatchRegisterVersionDto
     {
         [Required, MaxLength(32)]
