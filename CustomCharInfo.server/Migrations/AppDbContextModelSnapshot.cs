@@ -654,6 +654,9 @@ namespace CustomCharInfo.server.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<DateTime?>("LastViewedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("SeriesId")
                         .HasColumnType("integer");
 
@@ -680,6 +683,9 @@ namespace CustomCharInfo.server.Migrations
                         .HasColumnType("character varying(255)");
 
                     b.Property<int?>("UpcomingSortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ViewCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("VanillaCharInternalName")

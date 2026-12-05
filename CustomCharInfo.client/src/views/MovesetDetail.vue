@@ -556,6 +556,7 @@ onMounted(async () => {
   try {
     const movesetRes = await api.get(`/movesets/${route.params.movesetId}`)
     moveset.value = movesetRes.data
+    api.post(`/movesets/${movesetRes.data.movesetId}/view`).catch(() => {})
     likeCount.value = movesetRes.data.likeCount ?? 0
     userLiked.value = movesetRes.data.userLiked ?? false
   } catch {

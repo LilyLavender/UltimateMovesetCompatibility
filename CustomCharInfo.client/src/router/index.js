@@ -50,6 +50,7 @@ import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
 import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
 import UpcomingOrderPage from '@/views/UpcomingOrderPage.vue'
+import MovesetViewsPage from '@/views/MovesetViewsPage.vue'
 // Blog
 import BlogPage from '@/views/BlogPage.vue'
 import BlogPostForm from '@/components/BlogPostForm.vue'
@@ -350,6 +351,13 @@ const routes = [
     name: 'UpcomingOrder',
     component: UpcomingOrderPage,
     meta: { title: 'Upcoming Order' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/moveset-views',
+    name: 'MovesetViews',
+    component: MovesetViewsPage,
+    meta: { title: 'Moveset Views' },
     beforeEnter: createAuthGuard(isAdmin),
   },
   {

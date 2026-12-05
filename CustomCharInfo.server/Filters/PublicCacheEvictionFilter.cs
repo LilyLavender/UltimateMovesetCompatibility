@@ -5,6 +5,10 @@ using Microsoft.AspNetCore.OutputCaching;
 
 namespace CustomCharInfo.server.Filters
 {
+    // Write shouldn't affect cache
+    [AttributeUsage(AttributeTargets.Method)]
+    public class SkipPublicCacheEvictionAttribute : Attribute { }
+
     // Clears the anonymous public-read cache after any successful write, so a change never waits out the cache lifetime.
     // Registered globally; the cached endpoints carry [OutputCache(PolicyName = "Public")], whose policy is tagged with Tag.
     public class PublicCacheEvictionFilter : IAsyncActionFilter
@@ -21,6 +25,9 @@ namespace CustomCharInfo.server.Filters
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             var executed = await next();
+
+            if (context.ActionDescriptor.EndpointMetadata.OfType<SkipPublicCacheEvictionAttribute>().Any())
+                return;
 
             var method = context.HttpContext.Request.Method;
             if (method != HttpMethods.Post && method != HttpMethods.Put

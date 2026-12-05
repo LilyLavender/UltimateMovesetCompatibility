@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace CustomCharInfo.server.Models
 {
@@ -49,6 +50,11 @@ namespace CustomCharInfo.server.Models
         public bool? AdminPick { get; set; }
 
         public int? UpcomingSortOrder { get; set; }
+
+        [JsonIgnore]
+        public int ViewCount { get; set; }
+        [JsonIgnore]
+        public DateTime? LastViewedAt { get; set; }
         public bool? PrivateMoveset { get; set; }
         public bool? PrivateModder { get; set; }
         public bool? IsJokeMoveset { get; set; }

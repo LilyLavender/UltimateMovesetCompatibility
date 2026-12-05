@@ -3,6 +3,7 @@ using CustomCharInfo.server.Models;
 using CustomCharInfo.server.Models.DTOs;
 using CustomCharInfo.server.Tests.TestHelpers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace CustomCharInfo.server.Tests.Controllers
@@ -38,6 +39,38 @@ namespace CustomCharInfo.server.Tests.Controllers
                 n /= 26;
             } while (n > 0);
             return "slot" + suffix;
+        }
+
+        [Fact]
+        public async Task RecordView_CountsByIdOrSlottedId_AndStampsTheTime()
+        {
+            var moveset = AddMoveset(1, "One");
+            var controller = CreateController();
+
+            Assert.IsType<NoContentResult>(await controller.RecordView("1"));
+            Assert.IsType<NoContentResult>(await controller.RecordView(moveset.SlottedId.ToUpper()));
+            Assert.IsType<NotFoundResult>(await controller.RecordView("nope"));
+
+            var saved = _db.Context.Movesets.AsNoTracking().Single();
+            Assert.Equal(2, saved.ViewCount);
+            Assert.NotNull(saved.LastViewedAt);
+        }
+
+        [Fact]
+        public async Task GetViewCounts_AdminOnly_MostViewedFirst()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            SeedData.AddUser(_db.Context, "modder-1", userTypeId: UserTypes.Modder);
+            AddMoveset(1, "One");
+            AddMoveset(2, "Two").ViewCount = 7;
+            _db.Context.SaveChanges();
+
+            Assert.IsType<ForbidResult>(await CreateController("modder-1").GetViewCounts());
+
+            var ok = Assert.IsType<OkObjectResult>(await CreateController("admin-1").GetViewCounts());
+            var first = ((System.Collections.IEnumerable)ok.Value!).Cast<object>().First();
+            Assert.Equal("Two", Prop<string>(first, "Name"));
+            Assert.Equal(7, Prop<int>(first, "ViewCount"));
         }
 
         [Fact]

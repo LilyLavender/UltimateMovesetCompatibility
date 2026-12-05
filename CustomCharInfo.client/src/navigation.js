@@ -195,6 +195,12 @@ export const adminTiles = [
         description: 'See every voted pair and clear not compatible votes.',
       },
       {
+        label: 'Moveset views',
+        to: { name: 'MovesetViews' },
+        icon: 'mdi-eye',
+        description: 'Movesets ranked by page views.',
+      },
+      {
         label: 'Delete movesets',
         to: { name: 'MovesetDeleteManager' },
         icon: 'mdi-delete-sweep',
