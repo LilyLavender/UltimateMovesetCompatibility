@@ -41,6 +41,7 @@ namespace CustomCharInfo.server.Models.DTOs
         public string? LastReleaseTag { get; set; }
         public string? LastReleaseUrl { get; set; }
         public int AttributedPluginCount { get; set; }
+        public DateTime? NewestVersionAt { get; set; }
         public string Status { get; set; }
     }
 }

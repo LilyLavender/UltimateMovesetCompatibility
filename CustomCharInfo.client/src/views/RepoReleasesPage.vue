@@ -140,7 +140,7 @@
             <StatusTag v-if="panel.summary.noDigest" variant="outline">
               {{ panel.summary.noDigest }} unhashed
             </StatusTag>
-            <StatusTag v-if="panel.summary.manual" variant="outline">
+            <StatusTag v-if="panel.summary.manual" variant="warn">
               {{ panel.summary.manual }} manual
             </StatusTag>
             <AppButton
@@ -278,6 +278,8 @@ const STATUS_TONES = {
   [RowStatus.Registered]: 'ok',
   [RowStatus.Unregistered]: 'warn',
   [RowStatus.Unseen]: 'info',
+  [RowStatus.Manual]: 'warn',
+  [RowStatus.ManualOld]: 'neutral',
 }
 
 const WATCHED_STATUS_TONES = {
@@ -452,6 +454,11 @@ async function fillMissingHashes(rows, panel) {
   return rows.map((r) => byKey.get(r.key))
 }
 
+// When the newest version attributed to a watched repo was registered
+function newestVersionAtFor(target) {
+  return watchedFor(target)?.newestVersionAt ?? null
+}
+
 // Returns false when the check hit GitHub's rate limit so Check All can stop early.
 async function checkRepo(target) {
   const key = keyFor(target)
@@ -479,7 +486,7 @@ async function checkRepo(target) {
     rows = await fillMissingHashes(rows, panel)
     panel.progress = 'Matching against registered plugins'
     const matches = await matchHashes(rows)
-    panel.rows = applyMatches(rows, matches)
+    panel.rows = applyMatches(rows, matches, newestVersionAtFor(target))
     panel.summary = summarizeStatuses(panel.rows)
     panel.checkedAt = new Date()
     const watched = watchedFor(target)
@@ -519,7 +526,7 @@ async function refreshMatches(panel) {
   if (!panel.rows) return
   try {
     const matches = await matchHashes(panel.rows)
-    panel.rows = applyMatches(panel.rows, matches)
+    panel.rows = applyMatches(panel.rows, matches, newestVersionAtFor(panel))
     panel.summary = summarizeStatuses(panel.rows)
   } catch (err) {
     notify.error('Could not refresh the statuses.', err)

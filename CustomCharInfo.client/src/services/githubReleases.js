@@ -18,6 +18,7 @@ export const RowStatus = Object.freeze({
   Archive: 'archive',
   NoAsset: 'no-asset',
   Manual: 'manual',
+  ManualOld: 'manual-old',
 })
 
 export const STATUS_LABELS = Object.freeze({
@@ -27,7 +28,8 @@ export const STATUS_LABELS = Object.freeze({
   [RowStatus.NoDigest]: 'No digest',
   [RowStatus.Archive]: 'Archive, inner file not hashed',
   [RowStatus.NoAsset]: 'No assets',
-  [RowStatus.Manual]: 'No plugin.nro, add by hand',
+  [RowStatus.Manual]: 'Add by hand',
+  [RowStatus.ManualOld]: 'Added by hand previously',
 })
 
 const NRO_EXTENSION = '.nro'
@@ -234,16 +236,26 @@ export function withHashError(row, message) {
 }
 
 // Joins flattened rows to the match-hashes response and derives a display status for each.
-export function applyMatches(rows, matches) {
+export function applyMatches(rows, matches, newestVersionAt = null) {
   const byHash = new Map((matches ?? []).map((m) => [m.hash, m]))
   return rows.map((row) => {
     const match = row.hash ? (byHash.get(row.hash) ?? null) : null
-    return { ...row, match, status: statusFor(row, match) }
+    return { ...row, match, status: statusFor(row, match, newestVersionAt) }
   })
 }
 
-function statusFor(row, match) {
-  if (row.asset == null) return row.assetNames?.length ? RowStatus.Manual : RowStatus.NoAsset
+// Flag releases with no .nro if it released after last registration
+function manualStatus(row, newestVersionAt) {
+  if (!newestVersionAt || !row.releaseDate) return RowStatus.Manual
+  return new Date(row.releaseDate) > new Date(newestVersionAt)
+    ? RowStatus.Manual
+    : RowStatus.ManualOld
+}
+
+function statusFor(row, match, newestVersionAt) {
+  if (row.asset == null) {
+    return row.assetNames?.length ? manualStatus(row, newestVersionAt) : RowStatus.NoAsset
+  }
   if (!row.hash) return RowStatus.NoDigest
   if (match?.status === 'registered') return RowStatus.Registered
   if (match?.status === 'unregistered') return RowStatus.Unregistered
@@ -266,6 +278,7 @@ export function summarizeStatuses(rows) {
     noDigest: 0,
     archive: 0,
     manual: 0,
+    manualOld: 0,
   }
   for (const row of rows) {
     if (row.status === RowStatus.Registered) summary.registered++
@@ -274,6 +287,7 @@ export function summarizeStatuses(rows) {
     else if (row.status === RowStatus.NoDigest) summary.noDigest++
     else if (row.status === RowStatus.Archive) summary.archive++
     else if (row.status === RowStatus.Manual) summary.manual++
+    else if (row.status === RowStatus.ManualOld) summary.manualOld++
   }
   return summary
 }
