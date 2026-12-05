@@ -121,7 +121,7 @@ namespace CustomCharInfo.server.Controllers
                         ? null
                         : x.Moveset.MovesetModders
                             .OrderBy(mm => mm.SortOrder)
-                            .Select(mm => mm.Modder.Name)
+                            .Select(mm => mm.Modder.Name.ToLower())
                             .FirstOrDefault()
                 )
                 // Release date

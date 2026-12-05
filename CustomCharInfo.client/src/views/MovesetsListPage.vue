@@ -240,17 +240,19 @@ const baseHeaders = [
   { title: 'on_line end', key: 'hasGlobalOnLineEnd' },
 ]
 
+const compareText = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })
+
 // Gather unique articles and hooks
 const articleKeys = computed(() => {
   const set = new Set()
   movesets.value.forEach((m) => m.articles.forEach((a) => set.add(a.original)))
-  return [...set].sort()
+  return [...set].sort(compareText)
 })
 
 const hookKeys = computed(() => {
   const set = new Set()
   movesets.value.forEach((m) => m.hooks.forEach((h) => set.add(h.offset)))
-  return [...set].sort()
+  return [...set].sort(compareText)
 })
 
 const visibleArticleKeys = computed(() => {
