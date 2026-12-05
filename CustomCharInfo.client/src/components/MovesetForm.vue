@@ -152,6 +152,7 @@
             v-model:vanilla-char-internal-name="form.vanillaCharInternalName"
             v-model:slots-start="form.slotsStart"
             v-model:slots-end="form.slotsEnd"
+            v-model:is-slottable="form.isSlottable"
             :vanilla-chars="vanillaChars"
           />
 
@@ -443,6 +444,7 @@ const form = ref({
   vanillaCharInternalName: '',
   slotsStart: null,
   slotsEnd: null,
+  isSlottable: true,
   releaseDate: null,
   releaseStateId: null,
   modpackName: '',

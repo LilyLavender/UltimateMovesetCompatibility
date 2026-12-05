@@ -285,6 +285,7 @@ namespace CustomCharInfo.server.Controllers
                         : x.Moveset.MovesetHooks.Select(mh => mh.HookId).ToList(),
                     HasSourceCode = x.Moveset.SourceCode != null && x.Moveset.SourceCode != "",
                     HasModsWikiLink = x.Moveset.ModsWikiLink != null && x.Moveset.ModsWikiLink != "",
+                    IsSlottable = x.Moveset.IsSlottable,
                 })
                 .ToListAsync();
 

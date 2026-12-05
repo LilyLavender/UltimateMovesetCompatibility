@@ -85,7 +85,8 @@
                   height: LANE_H - 4 + 'px',
                 }"
               >
-                <v-tooltip activator="parent" location="top" :text="slotRangeText(m)" />
+                <v-tooltip activator="parent" location="top" :text="privateTooltipText(m)" />
+                <v-icon v-if="m.isSlottable === false" class="bar-lock" size="11">mdi-lock</v-icon>
                 <span class="bar-label">???</span>
               </div>
               <!-- Public: clickable -->
@@ -102,6 +103,7 @@
                 }"
               >
                 <v-tooltip activator="parent" location="top" :text="tooltipText(m)" />
+                <v-icon v-if="m.isSlottable === false" class="bar-lock" size="11">mdi-lock</v-icon>
                 <span class="bar-label">{{ displayName(m) }}</span>
               </router-link>
             </template>
@@ -190,8 +192,15 @@ function displayName(m) {
   return m.subtitle ? `${m.name} (${m.subtitle})` : m.name
 }
 
+const FIXED_NOTE = 'Fixed slots.'
+
 function tooltipText(m) {
-  return `${displayName(m)} (${slotRangeText(m)})`
+  const text = `${displayName(m)} (${slotRangeText(m)})`
+  return m.isSlottable === false ? `${text}. ${FIXED_NOTE}` : text
+}
+
+function privateTooltipText(m) {
+  return m.isSlottable === false ? `${slotRangeText(m)}. ${FIXED_NOTE}` : slotRangeText(m)
 }
 
 function assignLanesAndOverlaps(movesets) {
@@ -402,6 +411,12 @@ onMounted(async () => {
 
 .moveset-bar.bar-private:hover {
   filter: none;
+}
+
+.bar-lock {
+  flex-shrink: 0;
+  margin-left: 3px;
+  color: var(--white);
 }
 
 .bar-label {

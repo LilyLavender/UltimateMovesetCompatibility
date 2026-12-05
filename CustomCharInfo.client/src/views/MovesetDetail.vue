@@ -98,6 +98,12 @@
                     ? formatSlotRange(moveset.slotsStart, moveset.slotsEnd)
                     : 'c???'
                 }}</span>
+                <StatusTag v-if="moveset.isSlottable === false" variant="neutral" class="slot-tag">
+                  <v-tooltip activator="parent" location="top">
+                    No marker files, so it can't be moved to other slots.
+                  </v-tooltip>
+                  Fixed slots
+                </StatusTag>
               </dd>
 
               <dt>Availability</dt>
@@ -1140,5 +1146,9 @@ onMounted(async () => {
     transform: none;
     animation: none;
   }
+}
+
+.slot-tag {
+  margin-left: 8px;
 }
 </style>

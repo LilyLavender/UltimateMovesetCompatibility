@@ -16,6 +16,7 @@ namespace CustomCharInfo.server.Helpers
             moveset.ReplacementId = dto.ReplacementId;
             moveset.SlotsStart = dto.SlotsStart ?? 0;
             moveset.SlotsEnd = dto.SlotsEnd ?? 0;
+            moveset.IsSlottable = dto.IsSlottable ?? true;
             moveset.ReleaseStateId = dto.ReleaseStateId;
             moveset.HasGlobalOpff = dto.HasGlobalOpff;
             moveset.HasCharacterOpff = dto.HasCharacterOpff;

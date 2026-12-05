@@ -68,6 +68,9 @@
       />
     </div>
   </LabeledField>
+  <div class="check-item span-3">
+    <v-checkbox v-model="isSlottable" label="Slottable" hide-details />
+  </div>
 
   <!-- Slot alignment warning -->
   <v-dialog v-bind="dialogProps" v-model="slotWarningDialog" max-width="480">
@@ -111,6 +114,7 @@ const vanillaCharInternalName = defineModel('vanillaCharInternalName', {
 })
 const slotsStart = defineModel('slotsStart', { type: [Number, String], default: null })
 const slotsEnd = defineModel('slotsEnd', { type: [Number, String], default: null })
+const isSlottable = defineModel('isSlottable', { type: Boolean, default: true })
 
 const stockIconUrl = (internalName) =>
   `/UltimateMovesetCompatibility/vanilla-stock-icons/chara_2_${internalName}.png`

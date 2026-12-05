@@ -27,10 +27,11 @@ namespace CustomCharInfo.server.Tests.Controllers
             return controller;
         }
 
-        private Moveset AddMoveset(int id, string slottedId, string vanillaCharInternalName = "mario", int? slotsStart = null, int? slotsEnd = null)
+        private Moveset AddMoveset(int id, string slottedId, string vanillaCharInternalName = "mario", int? slotsStart = null, int? slotsEnd = null, bool isSlottable = true)
         {
             var moveset = new Moveset
             {
+                IsSlottable = isSlottable,
                 MovesetId = id,
                 ModdedCharName = $"Char{id}",
                 VanillaCharInternalName = vanillaCharInternalName,
@@ -134,6 +135,44 @@ namespace CustomCharInfo.server.Tests.Controllers
             var ok = Assert.IsType<OkObjectResult>(result);
             var overall = ok.Value!.GetType().GetProperty("OverallSeverity")!.GetValue(ok.Value);
             Assert.Equal("predicted-incompat", overall);
+        }
+
+        private static (string overall, string? slotConflict) ReadPrediction(IActionResult result)
+        {
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var overall = (string)ok.Value!.GetType().GetProperty("OverallSeverity")!.GetValue(ok.Value)!;
+            var pairs = (System.Collections.IEnumerable)ok.Value.GetType().GetProperty("Pairs")!.GetValue(ok.Value)!;
+            var pair = pairs.Cast<object>().Single();
+            return (overall, (string?)pair.GetType().GetProperty("SlotConflict")!.GetValue(pair));
+        }
+
+        [Theory]
+        [InlineData(false, false, "incompatible", "fixed")]
+        [InlineData(false, true, "warning", "reslot")]
+        [InlineData(true, false, "warning", "reslot")]
+        [InlineData(true, true, "compatible", null)]
+        public async Task PredictCompatibility_OverlappingSlotsSameChar_FollowsSlottability(
+            bool aSlottable, bool bSlottable, string expected, string? expectedConflict)
+        {
+            AddMoveset(1, "aone", "mario", slotsStart: 8, slotsEnd: 15, isSlottable: aSlottable);
+            AddMoveset(2, "btwo", "mario", slotsStart: 12, slotsEnd: 19, isSlottable: bSlottable);
+
+            var (overall, slotConflict) = ReadPrediction(await CreateController().PredictCompatibility("1,2"));
+
+            Assert.Equal(expected, overall);
+            Assert.Equal(expectedConflict, slotConflict);
+        }
+
+        [Fact]
+        public async Task PredictCompatibility_FixedSlots_NoClashAcrossCharactersOrApartSlots()
+        {
+            AddMoveset(1, "aone", "mario", slotsStart: 8, slotsEnd: 15, isSlottable: false);
+            AddMoveset(2, "btwo", "luigi", slotsStart: 8, slotsEnd: 15, isSlottable: false);
+            AddMoveset(3, "cthree", "mario", slotsStart: 16, slotsEnd: 23, isSlottable: false);
+            var controller = CreateController();
+
+            Assert.Equal("compatible", ReadPrediction(await controller.PredictCompatibility("1,2")).overall);
+            Assert.Equal("compatible", ReadPrediction(await controller.PredictCompatibility("1,3")).overall);
         }
 
         [Fact]

@@ -15,6 +15,7 @@ namespace CustomCharInfo.server.Models.DTOs
         public string ReplacementId { get; set; }
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
+        public bool IsSlottable { get; set; }
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }

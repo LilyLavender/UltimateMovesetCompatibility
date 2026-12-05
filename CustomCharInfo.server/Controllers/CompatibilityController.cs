@@ -125,6 +125,7 @@ namespace CustomCharInfo.server.Controllers
                     m.SlottedId,
                     m.SlotsStart,
                     m.SlotsEnd,
+                    m.IsSlottable,
                     m.VanillaCharInternalName,
                     Hooks = m.MovesetHooks.Select(mh => new { mh.HookId, mh.Hook.HookableStatusId }).ToList(),
                     Articles = m.MovesetArticles.Select(ma => new { ma.ArticleId }).ToList()
@@ -188,13 +189,21 @@ namespace CustomCharInfo.server.Controllers
                         }
                     }
 
+                    string? slotConflict = null;
+                    if (sameChar && slotsOverlap && !(a.IsSlottable && b.IsSlottable))
+                    {
+                        slotConflict = !a.IsSlottable && !b.IsSlottable ? "fixed" : "reslot";
+                        Escalate(slotConflict == "fixed" ? "incompatible" : "warning");
+                    }
+
                     pairs.Add(new
                     {
                         Moveset1 = new { MovesetId = a.MovesetId, a.SlottedId },
                         Moveset2 = new { MovesetId = b.MovesetId, b.SlottedId },
                         Severity = pairSeverity,
                         ConflictingHookIds = conflictingHookIds,
-                        ConflictingArticleIds = conflictingArticleIds
+                        ConflictingArticleIds = conflictingArticleIds,
+                        SlotConflict = slotConflict
                     });
 
                     if (SeverityRank(pairSeverity) > SeverityRank(overallSeverity))

@@ -30,6 +30,7 @@ namespace CustomCharInfo.server.Controllers
                     VanillaDisplayName = m.VanillaChar != null ? m.VanillaChar.DisplayName : m.VanillaCharInternalName,
                     SlotsStart = m.SlotsStart ?? 0,
                     SlotsEnd = m.SlotsEnd ?? 0,
+                    m.IsSlottable,
                     IsPrivate = m.PrivateMoveset == true,
                     LatestState = _context.ActionLogs
                         .Where(a => a.ItemTypeId == ItemTypes.Moveset && a.ItemId == m.MovesetId)
@@ -56,6 +57,7 @@ namespace CustomCharInfo.server.Controllers
                             Subtitle = m.IsPrivate ? null : m.Subtitle,
                             m.SlotsStart,
                             m.SlotsEnd,
+                            m.IsSlottable,
                             m.IsPrivate
                         })
                         .ToList()
@@ -162,6 +164,7 @@ namespace CustomCharInfo.server.Controllers
                             : x.Moveset.ReplacementId,
 
                     SlotsRange = $"c{x.Moveset.SlotsStart:D2}-c{x.Moveset.SlotsEnd:D2}",
+                    IsSlottable = x.Moveset.IsSlottable,
                     ReleaseState = x.Moveset.ReleaseState.ReleaseStateName,
 
                     // Flags

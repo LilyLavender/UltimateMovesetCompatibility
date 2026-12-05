@@ -25,6 +25,8 @@ namespace CustomCharInfo.server.Models
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
 
+        public bool IsSlottable { get; set; } = true;
+
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }

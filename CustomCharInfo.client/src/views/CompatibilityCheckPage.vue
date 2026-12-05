@@ -151,6 +151,9 @@
                     <span v-else-if="pair.articleCount" class="group-pair__hooks">
                       {{ pair.articleCount }} shared article{{ pair.articleCount === 1 ? '' : 's' }}
                     </span>
+                    <span v-else-if="pair.slotConflict" class="group-pair__hooks">
+                      {{ SLOT_CONFLICT_SHORT[pair.slotConflict] }}
+                    </span>
                   </div>
 
                   <!-- Every clean pair collapses into one block -->
@@ -441,12 +444,19 @@ import { useNotify } from '@/composables/useNotify'
 import { ItemType, ReleaseState, RELEASE_STATE_NAMES, HARD_STATES, HookableStatus } from '@/globals'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
+
 import { useDialogProps } from '@/composables/useDialogProps'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
 import AppLoading from '@/components/AppLoading.vue'
 import Skeleton from '@/components/Skeleton.vue'
+
+const SlotConflict = { Fixed: 'fixed', Reslot: 'reslot' }
+const SLOT_CONFLICT_SHORT = {
+  [SlotConflict.Fixed]: 'same slots, neither can be moved',
+  [SlotConflict.Reslot]: 'same slots, one must be moved',
+}
 const dialogProps = useDialogProps()
 
 const apiUrl = import.meta.env.VITE_API_URL
@@ -598,6 +608,7 @@ const buildPredictedPairs = async () => {
     severity: p.severity,
     hookOffsets: p.conflictingHookIds.map((id) => hooks.get(id)?.offset ?? String(id)),
     articleCount: p.conflictingArticleIds.length,
+    slotConflict: p.slotConflict,
   }))
   pairs.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity])
   return pairs
@@ -750,6 +761,24 @@ const runCheck = async () => {
         issues.push({
           severity: 'warning',
           message: `Both movesets clone the article ${maA.article.vanillaCharInternalName}_${maA.article.articleName} and use overlapping slots. It's recommended to switch the slots of one moveset to reduce article conflicts.`,
+        })
+      }
+    }
+
+    if (pair.slotConflict) {
+      const char = a.vanillaChar?.displayName ?? 'the same character'
+      const nameOf = (m) => m.moddedCharName
+      const rangeOf = (m) => formatSlotRange(m.slotsStart, m.slotsEnd)
+      if (pair.slotConflict === SlotConflict.Fixed) {
+        issues.push({
+          severity: 'incompatible',
+          message: `Both movesets are on ${char} with overlapping slots (${rangeOf(a)} and ${rangeOf(b)}) and neither can be moved to other slots. They cannot be installed together.`,
+        })
+      } else {
+        const [fixed, movable] = a.isSlottable === false ? [a, b] : [b, a]
+        issues.push({
+          severity: 'warning',
+          message: `${nameOf(fixed)} only works on ${rangeOf(fixed)} on ${char}, which overlaps ${nameOf(movable)}. Move ${nameOf(movable)} to other slots.`,
         })
       }
     }

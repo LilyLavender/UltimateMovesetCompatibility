@@ -18,6 +18,7 @@ namespace CustomCharInfo.server.Helpers
                 ReplacementId = m.ReplacementId,
                 SlotsStart = m.SlotsStart,
                 SlotsEnd = m.SlotsEnd,
+                IsSlottable = m.IsSlottable,
                 ReleaseStateId = m.ReleaseStateId,
 
                 HasGlobalOpff = m.HasGlobalOpff,

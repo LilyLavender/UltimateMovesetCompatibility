@@ -74,7 +74,10 @@ namespace CustomCharInfo.server.Data
                 .Property(mm => mm.ShowOnCard)
                 .HasDefaultValue(true);
 
-            // Roles hang off the credit, so removing a credit or its moveset removes them too.
+            modelBuilder.Entity<Moveset>()
+                .Property(m => m.IsSlottable)
+                .HasDefaultValue(true);
+
             modelBuilder.Entity<MovesetModderRole>()
                 .HasKey(r => new { r.MovesetId, r.ModderId, r.ContributionRoleId });
 

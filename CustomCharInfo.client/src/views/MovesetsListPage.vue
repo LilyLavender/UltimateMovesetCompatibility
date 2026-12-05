@@ -181,6 +181,7 @@ const slotReplacementText = (item) =>
     : `${item.slottedId} / ${item.replacementId}`
 
 const boolKeys = [
+  'isSlottable',
   'hasGlobalOpff',
   'hasCharacterOpff',
   'hasAgentInit',
@@ -230,6 +231,7 @@ const baseHeaders = [
     headerProps: { class: 'core-col' },
     cellProps: { class: 'core-col' },
   },
+  { title: 'Slottable', key: 'isSlottable' },
   { title: 'Release', key: 'releaseState' },
   { title: 'Global OPFF', key: 'hasGlobalOpff' },
   { title: 'Char OPFF', key: 'hasCharacterOpff' },

@@ -649,6 +649,11 @@ namespace CustomCharInfo.server.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("IsSlottable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<int?>("SeriesId")
                         .HasColumnType("integer");
 
