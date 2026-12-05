@@ -45,6 +45,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public List<MovesetHookDto>? Hooks { get; set; }
 
         public List<MovesetConstantDto>? Constants { get; set; }
+
+        public List<MovesetMediaDto>? Gallery { get; set; }
         public List<MovesetArticleDto>? Articles { get; set; }
         public string? Notes { get; set; }
     }

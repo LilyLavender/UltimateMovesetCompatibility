@@ -841,6 +841,45 @@ namespace CustomCharInfo.server.Migrations
                     b.ToTable("MovesetHooks");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetMedia", b =>
+                {
+                    b.Property<int>("MovesetMediaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MovesetMediaId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsPick")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovesetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("MovesetMediaId");
+
+                    b.HasIndex("MovesetId");
+
+                    b.ToTable("MovesetMedia");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetLike", b =>
                 {
                     b.Property<int>("MovesetId")
@@ -1543,6 +1582,17 @@ namespace CustomCharInfo.server.Migrations
                     b.Navigation("Moveset");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetMedia", b =>
+                {
+                    b.HasOne("CustomCharInfo.server.Models.Moveset", "Moveset")
+                        .WithMany("MovesetMedia")
+                        .HasForeignKey("MovesetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Moveset");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetEditor", b =>
                 {
                     b.HasOne("CustomCharInfo.server.Models.Modder", "Modder")
@@ -1772,6 +1822,8 @@ namespace CustomCharInfo.server.Migrations
                     b.Navigation("MovesetEditors");
 
                     b.Navigation("MovesetHooks");
+
+                    b.Navigation("MovesetMedia");
 
                     b.Navigation("MovesetModders");
                 });

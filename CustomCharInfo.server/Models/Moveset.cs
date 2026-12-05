@@ -71,6 +71,7 @@ namespace CustomCharInfo.server.Models
         public ICollection<MovesetArticle> MovesetArticles { get; set; }
         public ICollection<MovesetHook> MovesetHooks { get; set; }
         public ICollection<MovesetConstant> MovesetConstants { get; set; } = new List<MovesetConstant>();
+        public ICollection<MovesetMedia> MovesetMedia { get; set; } = new List<MovesetMedia>();
         public ICollection<MovesetEditor> MovesetEditors { get; set; }
 
         // Images

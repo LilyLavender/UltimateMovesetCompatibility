@@ -23,6 +23,7 @@ namespace CustomCharInfo.server.Data
         public DbSet<Hook> Hooks { get; set; }
         public DbSet<MovesetHook> MovesetHooks { get; set; }
         public DbSet<MovesetConstant> MovesetConstants { get; set; }
+        public DbSet<MovesetMedia> MovesetMedia { get; set; }
         public DbSet<HookableStatus> HookableStatuses { get; set; }
         public DbSet<GameVersion> GameVersions { get; set; }
         public DbSet<GameVersionShift> GameVersionShifts { get; set; }
@@ -99,6 +100,12 @@ namespace CustomCharInfo.server.Data
             modelBuilder.Entity<MovesetConstant>()
                 .HasIndex(mc => new { mc.MovesetId, mc.Value })
                 .IsUnique();
+
+            modelBuilder.Entity<MovesetMedia>()
+                .HasOne(mm => mm.Moveset)
+                .WithMany(m => m.MovesetMedia)
+                .HasForeignKey(mm => mm.MovesetId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MovesetConstant>()
                 .HasOne(mc => mc.Moveset)

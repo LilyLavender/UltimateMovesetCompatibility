@@ -123,6 +123,17 @@ namespace CustomCharInfo.server.Helpers
                         }
                     }).ToList(),
 
+                MovesetMedia = m.MovesetMedia
+                    .OrderBy(mm => mm.SortOrder)
+                    .Select(mm => new MovesetMediaDto
+                    {
+                        MovesetMediaId = mm.MovesetMediaId,
+                        Kind = mm.Kind,
+                        Url = mm.Url,
+                        Description = mm.Description,
+                        SortOrder = mm.SortOrder
+                    }).ToList(),
+
                 MovesetConstants = m.MovesetConstants
                     .OrderBy(mc => mc.SortOrder)
                     .Select(mc => new MovesetConstantDto

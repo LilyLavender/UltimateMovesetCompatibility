@@ -26,6 +26,11 @@
         modder's GameBanana ID, if they have provided one. This request is made client-side by your
         browser; UMC does not proxy or store any data returned from GameBanana.
       </p>
+      <p>
+        A moveset's gallery may include YouTube videos and images hosted on other sites.
+        Linked images and video thumbnails are loaded from those sites by your browser.
+        A video's player is only loaded from YouTube when you press play.
+      </p>
 
       <h2>Data visibility</h2>
       <p>

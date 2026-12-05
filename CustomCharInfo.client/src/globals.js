@@ -128,6 +128,17 @@ export const ContributionRole = Object.freeze({
   Other: 8,
 })
 
+export const MediaKind = Object.freeze({
+  Image: 1,
+  Video: 2,
+})
+
+export const GALLERY_LIMITS = Object.freeze({
+  maxItems: 50,
+  maxBytes: 5 * 1024 * 1024,
+  maxDescription: 200,
+})
+
 export const ConstantKind = Object.freeze({
   Flag: 1,
   Int: 2,

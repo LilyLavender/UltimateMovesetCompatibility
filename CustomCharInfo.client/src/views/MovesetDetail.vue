@@ -337,6 +337,8 @@
           </v-table>
         </section>
       </div>
+
+      <MovesetGallery :media="moveset.movesetMedia ?? []" class="gallery-panel" />
     </div>
   </div>
 </template>
@@ -363,6 +365,7 @@ import { formatSlotRange } from '@/services/slots'
 import { modIdFromUrl, fetchModLastUpdate } from '@/services/gamebanana'
 import { formatRoles } from '@/services/contributionRoles'
 import StatusTag from '@/components/StatusTag.vue'
+import MovesetGallery from '@/components/MovesetGallery.vue'
 import AppButton from '@/components/AppButton.vue'
 import LikeButton from '@/components/LikeButton.vue'
 
@@ -800,6 +803,13 @@ onMounted(async () => {
 
 .tables--stacked {
   row-gap: 16px;
+}
+
+.gallery-panel {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 3;
+  margin-top: 16px;
 }
 
 /* Name slab */

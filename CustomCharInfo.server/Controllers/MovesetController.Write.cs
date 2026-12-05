@@ -37,8 +37,14 @@ namespace CustomCharInfo.server.Controllers
             if (constants == null)
                 return BadRequest(constantError);
 
+            var gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+            if (gallery == null)
+                return BadRequest(galleryError);
+            foreach (var item in gallery) item.CreatedAt = DateTime.UtcNow;
+
             var moveset = new Moveset
             {
+                MovesetMedia = gallery,
                 MovesetConstants = constants,
                 MovesetModders = MovesetCredits.ToEntities(credits),
                 MovesetEditors = BuildEditors(dto, credits),
@@ -104,12 +110,23 @@ namespace CustomCharInfo.server.Controllers
             var moveset = await _context.Movesets
                 .Include(m => m.MovesetModders)
                 .Include(m => m.MovesetEditors)
+                .Include(m => m.MovesetMedia)
                 .FirstOrDefaultAsync(m => m.MovesetId == id);
             if (moveset == null)
                 return NotFound();
 
             if (!user.IsAdmin() && !MovesetAccess.CanEdit(moveset, user.ModderId))
                 return Forbid();
+
+            if (dto.Gallery != null)
+            {
+                var gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+                if (gallery == null)
+                    return BadRequest(galleryError);
+                if (moveset.MovesetMedia.Any(m => gallery.All(g => g.Url != m.Url)))
+                    return Conflict("This request can add gallery items but not remove them; use the full update endpoint.");
+                MovesetGallery.Sync(moveset, gallery, DateTime.UtcNow);
+            }
 
             if (dto.ThumbhImageUrl != null)
             {
@@ -203,6 +220,7 @@ namespace CustomCharInfo.server.Controllers
                 .Include(m => m.MovesetHooks)
                 .Include(m => m.MovesetArticles)
                 .Include(m => m.MovesetConstants)
+                .Include(m => m.MovesetMedia)
                 .FirstOrDefaultAsync(m => m.MovesetId == id);
 
             if (moveset == null)
@@ -246,6 +264,14 @@ namespace CustomCharInfo.server.Controllers
                     return BadRequest(constantError);
             }
 
+            List<MovesetMedia>? gallery = null;
+            if (dto.Gallery != null)
+            {
+                gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+                if (gallery == null)
+                    return BadRequest(galleryError);
+            }
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -260,7 +286,7 @@ namespace CustomCharInfo.server.Controllers
                 moveset.SlottedId != dto.SlottedId ||
                 moveset.ReplacementId != dto.ReplacementId;
 
-            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits, constants);
+            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits, constants, gallery);
 
             MovesetMapper.ApplyScalars(moveset, dto);
 
@@ -298,6 +324,10 @@ namespace CustomCharInfo.server.Controllers
                 foreach (var constant in constants) constant.MovesetId = id;
                 moveset.MovesetConstants = constants;
             }
+
+            // Sync Gallery
+            if (gallery != null)
+                MovesetGallery.Sync(moveset, gallery, DateTime.UtcNow);
 
             // Sync Articles
             _context.MovesetArticles.RemoveRange(moveset.MovesetArticles);

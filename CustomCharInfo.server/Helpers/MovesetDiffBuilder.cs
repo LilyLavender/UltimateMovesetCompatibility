@@ -11,8 +11,8 @@ namespace CustomCharInfo.server.Helpers
     public static class MovesetDiffBuilder
     {
         // credits is the request's credited modders as MovesetCredits.FromDto read them; moveset.MovesetModders needs Roles loaded.
-        // constants is the request's validated list, or null when the request leaves them unchanged.
-        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits, List<MovesetConstant>? constants = null)
+        // constants and gallery are the request's validated lists, or null when the request leaves them unchanged.
+        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits, List<MovesetConstant>? constants = null, List<MovesetMedia>? gallery = null)
         {
             var creditIds = credits.Select(c => c.ModderId).ToHashSet();
 
@@ -97,6 +97,8 @@ namespace CustomCharInfo.server.Helpers
                     .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
                     .OrderBy(x => x)),
                 Constants     = MovesetConstants.Describe(moveset.MovesetConstants),
+                Gallery       = MovesetGallery.Describe(moveset.MovesetMedia),
+                GalleryEdited = gallery != null && !MovesetGallery.SameContent(moveset.MovesetMedia, gallery),
             };
 
             var newModders = string.Join(", ", credits
@@ -151,6 +153,7 @@ namespace CustomCharInfo.server.Helpers
                 ("Hooks",           snap.Hooks,             newHooks),
                 ("Articles",        snap.Articles,          newArticles),
                 ("Constants",       snap.Constants,         constants == null ? snap.Constants : MovesetConstants.Describe(constants)),
+                ("Gallery",         snap.Gallery,           !snap.GalleryEdited ? snap.Gallery : MovesetGallery.Describe(gallery!) == snap.Gallery ? $"{snap.Gallery} (edited)" : MovesetGallery.Describe(gallery!)),
             });
 
             return diff;

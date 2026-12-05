@@ -311,6 +311,19 @@
         />
       </FormSection>
 
+      <FormSection
+        id="gallery"
+        v-model:open="showGallery"
+        title="Gallery"
+        collapsible
+        :class="{ 'drop-target': galleryDragging }"
+        @dragover="onGalleryDragOver"
+        @dragleave="galleryDragging = false"
+        @drop="onGalleryDrop"
+      >
+        <MovesetGalleryEditor ref="galleryEditor" v-model="form.gallery" />
+      </FormSection>
+
       <!-- Plugins (only available once the moveset exists) -->
       <MovesetPluginsPanel
         v-if="isEditMode && props.movesetId"
@@ -383,8 +396,10 @@ import MovesetLinksSection from '@/components/MovesetLinksSection.vue'
 import MovesetArticlesEditor from '@/components/MovesetArticlesEditor.vue'
 import MovesetHooksEditor from '@/components/MovesetHooksEditor.vue'
 import MovesetConstantsEditor from '@/components/MovesetConstantsEditor.vue'
+import MovesetGalleryEditor from '@/components/MovesetGalleryEditor.vue'
 import { useImageUpload, isStagedFile } from '@/composables/useImageUpload'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+import { carriesFilesOrLink } from '@/services/dropData'
 import thumbhUnknown from '@/assets/thumb_h_unknown.png'
 import movesetHeroUnknown from '@/assets/moveset_hero_unknown.png'
 import { IMAGE_UPLOAD_SPECS, CONTRIBUTION_ROLE_ORDER, CONTRIBUTION_ROLE_NAMES } from '@/globals'
@@ -412,11 +427,30 @@ const sections = [
   { id: 'articles', label: 'Articles' },
   { id: 'hooks', label: 'Hooks' },
   { id: 'constants', label: 'Constants' },
+  { id: 'gallery', label: 'Gallery' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'advanced', label: 'Advanced' },
 ]
 
 const showAdvanced = ref(false)
+// Opens by itself when the moveset already has a gallery.
+const showGallery = ref(false)
+const galleryEditor = ref(null)
+const galleryDragging = ref(false)
+
+const onGalleryDragOver = (event) => {
+  if (!carriesFilesOrLink(event.dataTransfer)) return
+  event.preventDefault()
+  galleryDragging.value = true
+}
+
+const onGalleryDrop = (event) => {
+  if (!carriesFilesOrLink(event.dataTransfer)) return
+  event.preventDefault()
+  galleryDragging.value = false
+  showGallery.value = true
+  galleryEditor.value?.addDropped(event.dataTransfer)
+}
 const isSubmitting = ref(false)
 const uploadStatus = ref('')
 
@@ -481,6 +515,7 @@ const form = ref({
   articles: [],
   hooks: [],
   constants: [],
+  gallery: [],
   // Advanced
   isJokeMoveset: false,
   subtitle: '',
@@ -575,6 +610,16 @@ const articles = ref([])
 const hooks = ref([])
 const usedConstants = ref([])
 
+// Uploads every gallery file that was picked but not sent yet, and swaps in its address.
+const uploadGallery = async () => {
+  for (const item of form.value.gallery) {
+    item.url = await uploadIfNeeded(item.url, {
+      type: 'gallery',
+      itemName: form.value.moddedCharName,
+    })
+  }
+}
+
 onMounted(async () => {
   api
     .get('/constants')
@@ -652,6 +697,13 @@ onMounted(async () => {
           kind: c.kind,
           description: c.description ?? '',
         })) || []
+      form.value.gallery =
+        res.data.movesetMedia?.map((m) => ({
+          kind: m.kind,
+          url: m.url,
+          description: m.description ?? '',
+        })) || []
+      showGallery.value = form.value.gallery.length > 0
     } catch (err) {
       console.error(err)
       router.replace({ name: 'ErrorPage', query: { http: 404, reason: 'Moveset not found' } })
@@ -771,6 +823,7 @@ const submit = async () => {
         type: 'moveset_hero',
         itemName: form.value.moddedCharName,
       })
+      await uploadGallery()
     } catch (err) {
       console.error('Image upload failed:', JSON.stringify(err.response?.data) || err.message)
       notify.error('Failed to upload image(s). Please check the file and try again.', err)
@@ -807,9 +860,13 @@ const submit = async () => {
     ? form.value.movesetHeroImageUrl
     : null
 
+  const stagedGallery = form.value.gallery.some((item) => isStagedFile(item.url))
+
   const payload = { ...form.value, editors: editorsPayload(), modders: moddersPayload() }
   if (stagedThumb) payload.thumbhImageUrl = null
   if (stagedHero) payload.movesetHeroImageUrl = null
+  // Picked gallery files follow once the moveset exists; links and videos go now.
+  if (stagedGallery) payload.gallery = form.value.gallery.filter((item) => !isStagedFile(item.url))
 
   uploadStatus.value = 'Saving moveset'
 
@@ -825,7 +882,7 @@ const submit = async () => {
     return
   }
 
-  if (stagedThumb || stagedHero) {
+  if (stagedThumb || stagedHero || stagedGallery) {
     uploadStatus.value = 'Uploading images'
     try {
       const images = {}
@@ -839,6 +896,11 @@ const submit = async () => {
           type: 'moveset_hero',
           itemName: form.value.moddedCharName,
         })
+      if (stagedGallery) {
+        await uploadGallery()
+        // The whole list, so the uploaded images land in the order they were arranged.
+        images.gallery = form.value.gallery
+      }
       await api.patch(`/movesets/${newId}/images`, images)
     } catch (err) {
       console.error(
@@ -860,6 +922,11 @@ const submit = async () => {
 </script>
 
 <style scoped>
+.drop-target {
+  outline: 1px dashed var(--white);
+  outline-offset: -1px;
+}
+
 .form-intro {
   margin: 0 0 20px;
   color: var(--tx-2);

@@ -24,6 +24,8 @@ namespace CustomCharInfo.server.Controllers
 
         private readonly IConfiguration _config;
 
+        private const string GalleryType = "gallery";
+
         // Server-trusted extension -> content-type map. Never trust the client-supplied
         // IFormFile.ContentType or filename extension for what actually gets served back.
         private static readonly Dictionary<string, string> AllowedImageContentTypes = new()
@@ -71,15 +73,19 @@ namespace CustomCharInfo.server.Controllers
             if (dto.File == null || string.IsNullOrWhiteSpace(dto.Type))
                 return BadRequest("Missing file or type");
 
-            var allowedTypes = new Dictionary<string, (int width, int height)>
+            var allowedTypes = new Dictionary<string, (int width, int height)?>
             {
                 { "thumb_h", (340, 82) },
                 { "moveset_hero", (1200, 1200) },
                 { "series_icon", (800, 800) },
+                { GalleryType, null },
             };
 
             if (!allowedTypes.TryGetValue(dto.Type, out var expectedSize))
-                return BadRequest("Invalid type. Must be one of thumb_h, moveset_hero, series_icon");
+                return BadRequest("Invalid type. Must be one of " + string.Join(", ", allowedTypes.Keys));
+
+            if (dto.Type == GalleryType && dto.File.Length > MovesetGallery.MaxUploadBytes)
+                return BadRequest($"Gallery images can be at most {MovesetGallery.MaxUploadBytes / (1024 * 1024)} MB.");
 
             var ext = Path.GetExtension(dto.File.FileName).ToLowerInvariant();
             if (!AllowedImageContentTypes.TryGetValue(ext, out var contentType))
@@ -88,11 +94,11 @@ namespace CustomCharInfo.server.Controllers
             try
             {
                 using var imageStream = dto.File.OpenReadStream();
-                using var image = Image.Load(imageStream);
-                if (image.Width != expectedSize.width || image.Height != expectedSize.height)
-                    return BadRequest($"Invalid image dimensions. {dto.Type} must be {expectedSize.width}x{expectedSize.height}");
+                var info = Image.Identify(imageStream);
+                if (expectedSize is { } size && (info.Width != size.width || info.Height != size.height))
+                    return BadRequest($"Invalid image dimensions. {dto.Type} must be {size.width}x{size.height}");
             }
-            catch (UnknownImageFormatException)
+            catch (ImageFormatException)
             {
                 return BadRequest("File is not a valid image.");
             }
@@ -101,7 +107,12 @@ namespace CustomCharInfo.server.Controllers
             var guid = Guid.NewGuid();
             var fileName = $"{dto.Type}_{guid}{ext}";
 
-            var keyPrefix = dto.Type == "series_icon" ? "series-icons" : "moveset-ui";
+            var keyPrefix = dto.Type switch
+            {
+                "series_icon" => "series-icons",
+                GalleryType => "moveset-gallery",
+                _ => "moveset-ui",
+            };
             var key = $"uploads/{keyPrefix}/{fileName}";
 
             var url = await UploadToR2Async(dto.File, key, contentType);
