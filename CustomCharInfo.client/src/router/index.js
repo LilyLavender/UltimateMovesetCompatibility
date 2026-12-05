@@ -49,6 +49,7 @@ import AddHook from '@/views/AddHook.vue'
 import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
 import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
+import UpcomingOrderPage from '@/views/UpcomingOrderPage.vue'
 // Blog
 import BlogPage from '@/views/BlogPage.vue'
 import BlogPostForm from '@/components/BlogPostForm.vue'
@@ -342,6 +343,13 @@ const routes = [
     name: 'CompatibilityVotes',
     component: CompatibilityVotesPage,
     meta: { title: 'Compatibility Votes' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/upcoming-order',
+    name: 'UpcomingOrder',
+    component: UpcomingOrderPage,
+    meta: { title: 'Upcoming Order' },
     beforeEnter: createAuthGuard(isAdmin),
   },
   {

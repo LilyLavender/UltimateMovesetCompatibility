@@ -150,6 +150,35 @@ namespace CustomCharInfo.server.Controllers
             });
         }
 
+        // Sets order of Home page's Upcoming releases
+        [Authorize]
+        [HttpPost("set-upcoming-order")]
+        public async Task<IActionResult> SetUpcomingOrder([FromBody] SetUpcomingOrderDto dto)
+        {
+            var user = await _userManager.GetRequesterAsync(_context, User);
+            if (!user.IsAdmin())
+                return Forbid();
+
+            var ids = dto?.MovesetIds ?? new List<int>();
+            if (ids.Distinct().Count() != ids.Count)
+                return BadRequest("Duplicate movesets in request.");
+
+            var movesets = await _context.Movesets
+                .Where(m => m.UpcomingSortOrder != null || ids.Contains(m.MovesetId))
+                .ToListAsync();
+            if (ids.Any(id => movesets.All(m => m.MovesetId != id)))
+                return NotFound("One or more movesets do not exist.");
+
+            foreach (var moveset in movesets)
+            {
+                var index = ids.IndexOf(moveset.MovesetId);
+                moveset.UpcomingSortOrder = index < 0 ? null : index + 1;
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { MovesetIds = ids });
+        }
+
         [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMoveset(int id, CreateMovesetDto dto)

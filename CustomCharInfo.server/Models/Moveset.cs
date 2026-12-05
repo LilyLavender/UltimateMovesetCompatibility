@@ -47,6 +47,8 @@ namespace CustomCharInfo.server.Models
         public string? ModpackName { get; set; }
         public string? SourceCode { get; set; }
         public bool? AdminPick { get; set; }
+
+        public int? UpcomingSortOrder { get; set; }
         public bool? PrivateMoveset { get; set; }
         public bool? PrivateModder { get; set; }
         public bool? IsJokeMoveset { get; set; }

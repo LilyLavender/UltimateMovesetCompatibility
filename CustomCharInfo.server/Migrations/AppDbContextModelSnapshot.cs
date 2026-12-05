@@ -679,6 +679,9 @@ namespace CustomCharInfo.server.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<int?>("UpcomingSortOrder")
+                        .HasColumnType("integer");
+
                     b.Property<string>("VanillaCharInternalName")
                         .IsRequired()
                         .HasMaxLength(12)

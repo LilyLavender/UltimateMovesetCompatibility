@@ -257,6 +257,7 @@ namespace CustomCharInfo.server.Controllers
 
                     x.Moveset.ReleaseDate,
                     x.Moveset.AdminPick,
+                    x.Moveset.UpcomingSortOrder,
                     x.Moveset.PrivateMoveset,
                     x.Moveset.IsJokeMoveset,
 

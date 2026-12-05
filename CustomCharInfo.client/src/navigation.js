@@ -183,6 +183,12 @@ export const adminTiles = [
         description: 'Choose the featured movesets on the home page.',
       },
       {
+        label: 'Upcoming order',
+        to: { name: 'UpcomingOrder' },
+        icon: 'mdi-sort-calendar-ascending',
+        description: 'Order the upcoming releases on the home page.',
+      },
+      {
         label: 'Compatibility votes',
         to: { name: 'CompatibilityVotes' },
         icon: 'mdi-vote',

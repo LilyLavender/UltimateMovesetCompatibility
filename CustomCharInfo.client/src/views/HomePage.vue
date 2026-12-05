@@ -47,8 +47,9 @@
 import { ref, onMounted, computed, nextTick } from 'vue'
 import { useHead } from '@unhead/vue'
 import api from '@/services/api'
-import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
+import { ReleaseState } from '@/globals'
 import { localDateToDateOnlyString, compareDateOnlyStrings } from '@/services/dateOnly'
+import { upcomingCandidates, orderUpcoming } from '@/services/upcoming'
 
 import ScrollingHero from '@/components/ScrollingHero.vue'
 import PageShell from '@/components/PageShell.vue'
@@ -96,29 +97,10 @@ const recentReleases = computed(() => {
     .slice(0, RELEASE_LIMIT)
 })
 
-const notCanceled = (m) => m.releaseState !== RELEASE_STATE_NAMES[ReleaseState.Canceled]
-
+// Admin-placed movesets first, then the rest by date
 const upcomingReleases = computed(() => {
   const todayStr = localDateToDateOnlyString(new Date())
-  const picks = adminPicks.value.filter(notCanceled)
-
-  const withDate = picks
-    .filter((m) => m.releaseDate && compareDateOnlyStrings(m.releaseDate, todayStr) > 0)
-    .sort(
-      (a, b) =>
-        compareDateOnlyStrings(a.releaseDate, b.releaseDate) ||
-        (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
-        a.moddedCharName.localeCompare(b.moddedCharName)
-    )
-
-  const noDate = picks
-    .filter((m) => !m.releaseDate)
-    .sort(
-      (a, b) =>
-        (b.likeCount ?? 0) - (a.likeCount ?? 0) || a.moddedCharName.localeCompare(b.moddedCharName)
-    )
-
-  return [...withDate, ...noDate].slice(0, RELEASE_LIMIT)
+  return orderUpcoming(upcomingCandidates(adminPicks.value, todayStr)).slice(0, RELEASE_LIMIT)
 })
 
 const betaMovesets = computed(() =>

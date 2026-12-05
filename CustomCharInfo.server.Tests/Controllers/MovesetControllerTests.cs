@@ -1,5 +1,6 @@
 using CustomCharInfo.server.Controllers;
 using CustomCharInfo.server.Models;
+using CustomCharInfo.server.Models.DTOs;
 using CustomCharInfo.server.Tests.TestHelpers;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
@@ -37,6 +38,48 @@ namespace CustomCharInfo.server.Tests.Controllers
                 n /= 26;
             } while (n > 0);
             return "slot" + suffix;
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_NonAdmin_ReturnsForbid()
+        {
+            SeedData.AddUser(_db.Context, "modder-1", userTypeId: UserTypes.Modder);
+            AddMoveset(1, "One");
+
+            var result = await CreateController("modder-1").SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1 } });
+
+            Assert.IsType<ForbidResult>(result);
+            Assert.Null(_db.Context.Movesets.Single().UpcomingSortOrder);
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_NumbersListedMovesets_AndClearsTheRest()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            AddMoveset(1, "One");
+            AddMoveset(2, "Two");
+            AddMoveset(3, "Three").UpcomingSortOrder = 1;
+            _db.Context.SaveChanges();
+            var controller = CreateController("admin-1");
+
+            var result = await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 2, 1 } });
+
+            Assert.IsType<OkObjectResult>(result);
+            Assert.Equal(1, _db.Context.Movesets.Find(2)!.UpcomingSortOrder);
+            Assert.Equal(2, _db.Context.Movesets.Find(1)!.UpcomingSortOrder);
+            Assert.Null(_db.Context.Movesets.Find(3)!.UpcomingSortOrder);
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_UnknownOrDuplicateMoveset_ChangesNothing()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            AddMoveset(1, "One");
+            var controller = CreateController("admin-1");
+
+            Assert.IsType<NotFoundObjectResult>(await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1, 99 } }));
+            Assert.IsType<BadRequestObjectResult>(await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1, 1 } }));
+            Assert.Null(_db.Context.Movesets.Find(1)!.UpcomingSortOrder);
         }
 
         private Moveset AddMoveset(int id, string name, int releaseStateId = 1, bool isPrivate = false, bool? adminPick = null, DateOnly? releaseDate = null, string? modPageUrl = null)
