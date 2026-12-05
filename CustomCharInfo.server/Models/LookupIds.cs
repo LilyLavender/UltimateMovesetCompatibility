@@ -51,6 +51,7 @@ namespace CustomCharInfo.server.Models
         public const int PendingUpdate = 3;
         public const int OpenBeta = 4;
         public const int Deprecated = 5;
+        public const int Canceled = 6;
     }
 
     // Whether a Skyline hook offset tolerates being hooked by more than one plugin.

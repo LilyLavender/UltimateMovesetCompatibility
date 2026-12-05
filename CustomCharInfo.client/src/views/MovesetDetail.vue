@@ -487,6 +487,10 @@ const releaseDisplay = computed(() => {
     return { text: 'Deprecated', url }
   }
 
+  if (stateId === ReleaseState.Canceled) {
+    return { text: 'Canceled', url }
+  }
+
   if (stateId === ReleaseState.OpenBeta) {
     let text = 'Open Beta'
     if (hasDate) {

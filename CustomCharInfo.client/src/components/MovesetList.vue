@@ -224,6 +224,12 @@ const hardHeldMovesetIds = ref(new Set())
 // sort/filter
 const sortMode = ref('alpha')
 const filterReleaseState = ref(null)
+
+// Release states that only show when filtered for
+const HIDDEN_UNLESS_FILTERED = new Set([
+  RELEASE_STATE_NAMES[ReleaseState.Deprecated],
+  RELEASE_STATE_NAMES[ReleaseState.Canceled],
+])
 const filterPrivacy = ref('all')
 const filterVanillaChar = ref(null)
 const filterArticle = ref(null)
@@ -334,7 +340,7 @@ const processedMovesets = computed(() => {
   if (filterReleaseState.value != null) {
     list = list.filter((m) => m.releaseState === filterReleaseState.value)
   } else if (props.showControls) {
-    list = list.filter((m) => m.releaseState !== RELEASE_STATE_NAMES[ReleaseState.Deprecated])
+    list = list.filter((m) => !HIDDEN_UNLESS_FILTERED.has(m.releaseState))
   }
 
   // Privacy filter

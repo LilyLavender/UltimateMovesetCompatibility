@@ -77,6 +77,7 @@ export const ReleaseState = Object.freeze({
   PendingUpdate: 3,
   OpenBeta: 4,
   Deprecated: 5,
+  Canceled: 6,
 })
 
 // Display names as stored in the lookup table.
@@ -87,6 +88,7 @@ export const RELEASE_STATE_NAMES = Object.freeze({
   [ReleaseState.PendingUpdate]: 'Pending Update',
   [ReleaseState.OpenBeta]: 'Open Beta',
   [ReleaseState.Deprecated]: 'Deprecated',
+  [ReleaseState.Canceled]: 'Canceled',
 })
 
 // Mirrors HookableStatus.HookableStatusId server-side (seeded in HookableStatus lookup table)

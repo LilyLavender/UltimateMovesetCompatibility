@@ -47,7 +47,7 @@
 import { ref, onMounted, computed, nextTick } from 'vue'
 import { useHead } from '@unhead/vue'
 import api from '@/services/api'
-import { ReleaseState } from '@/globals'
+import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
 import { localDateToDateOnlyString, compareDateOnlyStrings } from '@/services/dateOnly'
 
 import ScrollingHero from '@/components/ScrollingHero.vue'
@@ -96,10 +96,13 @@ const recentReleases = computed(() => {
     .slice(0, RELEASE_LIMIT)
 })
 
+const notCanceled = (m) => m.releaseState !== RELEASE_STATE_NAMES[ReleaseState.Canceled]
+
 const upcomingReleases = computed(() => {
   const todayStr = localDateToDateOnlyString(new Date())
+  const picks = adminPicks.value.filter(notCanceled)
 
-  const withDate = adminPicks.value
+  const withDate = picks
     .filter((m) => m.releaseDate && compareDateOnlyStrings(m.releaseDate, todayStr) > 0)
     .sort(
       (a, b) =>
@@ -108,7 +111,7 @@ const upcomingReleases = computed(() => {
         a.moddedCharName.localeCompare(b.moddedCharName)
     )
 
-  const noDate = adminPicks.value
+  const noDate = picks
     .filter((m) => !m.releaseDate)
     .sort(
       (a, b) =>

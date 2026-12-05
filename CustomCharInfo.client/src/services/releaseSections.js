@@ -10,6 +10,7 @@ const RELEASED_NAMES = new Set(
   )
 )
 const OPEN_BETA = RELEASE_STATE_NAMES[ReleaseState.OpenBeta]
+const CANCELED = RELEASE_STATE_NAMES[ReleaseState.Canceled]
 
 // Public first. Public by name, private by first credited modder since their names are hidden.
 export function compareByName(a, b) {
@@ -28,12 +29,17 @@ function compareReleased(a, b) {
 }
 
 // Unreleased: dated ones oldest first, then undated open beta, then undated upcoming (and no state).
-const unreleasedRank = (m) => (m.releaseDate ? 0 : m.releaseState === OPEN_BETA ? 1 : 2)
+const unreleasedRank = (m) => {
+  if (m.releaseState === CANCELED) return 3
+  if (m.releaseDate) return 0
+  return m.releaseState === OPEN_BETA ? 1 : 2
+}
 
 function compareUnreleased(a, b) {
   const rank = unreleasedRank(a) - unreleasedRank(b)
   if (rank) return rank
-  if (a.releaseDate) return compareDateOnlyStrings(a.releaseDate, b.releaseDate)
+  if (a.releaseDate && b.releaseDate) return compareDateOnlyStrings(a.releaseDate, b.releaseDate)
+  if (a.releaseDate || b.releaseDate) return a.releaseDate ? -1 : 1
   return compareByName(a, b)
 }
 

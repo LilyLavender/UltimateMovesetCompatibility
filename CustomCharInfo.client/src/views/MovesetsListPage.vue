@@ -194,6 +194,7 @@ const RELEASE_TONES = {
   [RELEASE_STATE_NAMES[ReleaseState.PendingUpdate]]: 'warn',
   [RELEASE_STATE_NAMES[ReleaseState.OpenBeta]]: 'info',
   [RELEASE_STATE_NAMES[ReleaseState.Deprecated]]: 'err',
+  [RELEASE_STATE_NAMES[ReleaseState.Canceled]]: 'err',
 }
 const releaseTone = (name) => RELEASE_TONES[name] ?? 'neutral'
 
