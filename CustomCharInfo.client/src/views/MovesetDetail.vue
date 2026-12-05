@@ -122,6 +122,11 @@
                 <template v-else>{{ moveset.releaseState?.releaseStateName }}</template>
               </dd>
 
+              <template v-if="gamebananaUpdatedAt">
+                <dt>Last update</dt>
+                <dd>{{ gamebananaUpdatedAt.toLocaleDateString() }}</dd>
+              </template>
+
               <template v-if="moveset.modsWikiLink">
                 <dt>Wiki</dt>
                 <dd>
@@ -320,6 +325,7 @@ import { GB_WIP_URL, MODS_WIKI_URL, ItemType, AcceptanceState, ReleaseState } fr
 import { dateOnlyStringToLocalDate } from '@/services/dateOnly'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
+import { modIdFromUrl, fetchModLastUpdate } from '@/services/gamebanana'
 import { formatRoles } from '@/services/contributionRoles'
 import StatusTag from '@/components/StatusTag.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -398,6 +404,17 @@ const slotsLabel = computed(() => {
   const now = new Date()
   return now.getMonth() === 3 && now.getDate() === 1 ? 'Schmeebulates' : 'Slots'
 })
+
+// Newest download on the moveset's GB page
+const gamebananaUpdatedAt = ref(null)
+const GAMEBANANA_UPDATE_STATES = [ReleaseState.Released, ReleaseState.PendingUpdate]
+
+// Only released movesets can have last update dates 
+async function loadGamebananaUpdate(data) {
+  const modId = modIdFromUrl(data.modPageUrl)
+  if (!modId || !GAMEBANANA_UPDATE_STATES.includes(data.releaseState?.releaseStateId)) return
+  gamebananaUpdatedAt.value = await fetchModLastUpdate(modId)
+}
 
 const usedFunctions = computed(() => functionRows.value.filter((fn) => moveset.value?.[fn.key]))
 
@@ -556,6 +573,7 @@ onMounted(async () => {
   try {
     const movesetRes = await api.get(`/movesets/${route.params.movesetId}`)
     moveset.value = movesetRes.data
+    loadGamebananaUpdate(movesetRes.data)
     api.post(`/movesets/${movesetRes.data.movesetId}/view`).catch(() => {})
     likeCount.value = movesetRes.data.likeCount ?? 0
     userLiked.value = movesetRes.data.userLiked ?? false
