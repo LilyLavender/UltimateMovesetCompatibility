@@ -25,13 +25,11 @@ CustomCharInfo.client/coverage/
 *.sln
 *.sw?
 
-# Project-specific
-/*.md
-!/README.md
-.claude/
-*.sql
-backups/
+# Development
 docs/
+dev/
+backups/
+Todo.md
 
 # Postgres exports
 *.dump
