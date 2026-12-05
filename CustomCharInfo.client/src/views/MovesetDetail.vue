@@ -210,9 +210,9 @@
 
           <section class="panel panel--functions">
             <h3 class="panel__title">Functions</h3>
-            <div class="functions">
+            <div v-if="usedFunctions.length > 0" class="functions">
               <v-tooltip
-                v-for="fn in functionRows"
+                v-for="fn in usedFunctions"
                 :key="fn.key"
                 :text="fn.tip"
                 location="top"
@@ -220,16 +220,14 @@
               >
                 <template #activator="{ props }">
                   <span v-bind="props">
-                    <StatusTag
-                      :variant="moveset[fn.key] ? 'ok' : 'neutral'"
-                      :icon="moveset[fn.key] ? 'mdi-check-bold' : 'mdi-close-thick'"
-                    >
+                    <StatusTag variant="neutral">
                       {{ fn.label }}
                     </StatusTag>
                   </span>
                 </template>
               </v-tooltip>
             </div>
+            <p v-else class="panel__empty">Doesn't use any functions</p>
           </section>
         </div>
       </div>
@@ -394,6 +392,8 @@ const slotsLabel = computed(() => {
   const now = new Date()
   return now.getMonth() === 3 && now.getDate() === 1 ? 'Schmeebulates' : 'Slots'
 })
+
+const usedFunctions = computed(() => functionRows.value.filter((fn) => moveset.value?.[fn.key]))
 
 const functionRows = computed(() => [
   { key: 'hasGlobalOpff', label: 'Global OPFF', tip: 'Runs once every frame for all characters' },
