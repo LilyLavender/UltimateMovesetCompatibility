@@ -1,5 +1,6 @@
 using CustomCharInfo.server.Controllers;
 using CustomCharInfo.server.Models;
+using CustomCharInfo.server.Models.DTOs;
 using CustomCharInfo.server.Tests.TestHelpers;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
@@ -135,6 +136,47 @@ namespace CustomCharInfo.server.Tests.Controllers
             var ok = Assert.IsType<OkObjectResult>(result);
             var overall = ok.Value!.GetType().GetProperty("OverallSeverity")!.GetValue(ok.Value);
             Assert.Equal("predicted-incompat", overall);
+        }
+
+        private static PredictRequestDto PredictBody(string json) =>
+            System.Text.Json.JsonSerializer.Deserialize<PredictRequestDto>(json)!;
+
+        [Fact]
+        public async Task PredictBatch_TakesIdsAndSlottedIds_AndDescribesTheConflicts()
+        {
+            var status = AddHookableStatus(HookableStatuses.OnlyOnce, "Can only be hooked once");
+            var hook = AddHook(1, status.HookableStatusId);
+            var article = AddArticle(1, "mario");
+            AddMoveset(1, "aone");
+            AddMoveset(2, "btwo");
+            foreach (var id in new[] { 1, 2 })
+            {
+                AttachHook(id, hook.HookId);
+                AttachArticle(id, article.ArticleId);
+            }
+
+            var result = await CreateController().PredictCompatibilityBatch(PredictBody("{\"Movesets\":[1,\"BTWO\"]}"));
+
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var pair = ((System.Collections.IEnumerable)Read<object>(ok.Value!, "Pairs")).Cast<object>().Single();
+            var hooks = ((System.Collections.IEnumerable)Read<object>(pair, "ConflictingHooks")).Cast<object>().ToList();
+            Assert.Equal(hook.Offset, Read<string>(Assert.Single(hooks), "Offset"));
+            var articles = ((System.Collections.IEnumerable)Read<object>(pair, "ConflictingArticles")).Cast<object>().ToList();
+            Assert.Equal("mario_TestArticle", Read<string>(Assert.Single(articles), "Name"));
+        }
+
+        [Fact]
+        public async Task PredictBatch_LimitsAreItsOwn()
+        {
+            for (var id = 1; id <= 11; id++) AddMoveset(id, $"m{id}");
+            var eleven = string.Join(",", Enumerable.Range(1, 11));
+            var controller = CreateController();
+
+            Assert.IsType<BadRequestObjectResult>(await controller.PredictCompatibility(eleven));
+            Assert.IsType<OkObjectResult>(await controller.PredictCompatibilityBatch(PredictBody($"{{\"Movesets\":[{eleven}]}}")));
+            Assert.IsType<BadRequestObjectResult>(await controller.PredictCompatibilityBatch(
+                PredictBody($"{{\"Movesets\":[{string.Join(",", Enumerable.Range(1, 51))}]}}")));
+            Assert.IsType<BadRequestObjectResult>(await controller.PredictCompatibilityBatch(PredictBody("{\"Movesets\":[1]}")));
         }
 
         private void AddVote(int a, int b, string userId, bool compatible)

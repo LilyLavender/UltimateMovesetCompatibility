@@ -469,9 +469,9 @@ const ALLOWED_STATES = new Set(
 const COMMUNITY_MIN_VOTES = 3
 const COMMUNITY_THRESHOLD = 0.65
 
-// Group mode limits should mirror CompatibilityController
+// Limits mirror CompatibilityController
 const MAX_GROUP = 25
-const MAX_PREVIEW = 10
+const MAX_PREVIEW = 25
 const SEVERITY_RANK = { compatible: 0, warning: 1, 'predicted-incompat': 2, incompatible: 3 }
 const GROUP_SEVERITY = {
   compatible: { cls: 'verdict--good', icon: 'mdi-check-circle', label: 'No issues' },
@@ -490,7 +490,6 @@ const mode = ref('check')
 const groupReview = ref({ open: false, loading: false, pairs: null, error: null })
 // Predicted pairs for three or more selected in check mode.
 const multiCheck = ref({ loading: false, pairs: null, error: null })
-const hooksById = ref(null)
 
 const loading = ref(false)
 const checking = ref(false)
@@ -580,23 +579,13 @@ const clearGroupSelection = () => {
   resetGroupReview()
 }
 
-const loadHooksById = async () => {
-  if (hooksById.value) return hooksById.value
-  const res = await api.get('/hooks')
-  hooksById.value = new Map(res.data.map((h) => [h.hookId, h]))
-  return hooksById.value
-}
-
 // Runs the N-way prediction for the current selection and shapes it for the pair list.
 // Returns null when the selection is too large for the predict endpoint.
 const buildPredictedPairs = async () => {
   if (selection.value.length > MAX_PREVIEW) return null
 
   const ids = selection.value.map((s) => s.movesetId)
-  const [predictRes, hooks] = await Promise.all([
-    api.get('/compatibility/predict', { params: { movesets: ids.join(',') } }),
-    loadHooksById(),
-  ])
+  const predictRes = await api.post('/compatibility/predict', { movesets: ids })
   const nameOf = (id) => {
     const m = selection.value.find((s) => s.movesetId === id)
     return m ? `${m.moddedCharName}${m.subtitle ? ` (${m.subtitle})` : ''}` : `#${id}`
@@ -606,7 +595,7 @@ const buildPredictedPairs = async () => {
     nameA: nameOf(p.moveset1.movesetId),
     nameB: nameOf(p.moveset2.movesetId),
     severity: p.severity,
-    hookOffsets: p.conflictingHookIds.map((id) => hooks.get(id)?.offset ?? String(id)),
+    hookOffsets: p.conflictingHooks.map((h) => h.offset),
     articleCount: p.conflictingArticleIds.length,
     slotConflict: p.slotConflict,
   }))
@@ -691,15 +680,26 @@ function iconUrl(internalName) {
   return `${import.meta.env.BASE_URL}vanilla-stock-icons/chara_2_${internalName}.png`
 }
 
+const comparisonSide = (row) =>
+  row && {
+    ...row,
+    vanillaChar: {
+      vanillaCharInternalName: row.vanillaCharName,
+      displayName: row.vanillaCharDisplayName,
+    },
+    movesetArticles: (row.articles ?? []).map((article) => ({ article })),
+    movesetHooks: (row.hooks ?? []).map((hook) => ({ hook })),
+  }
+
 const runCheck = async () => {
   if (selection.value.length < 2) return
   checking.value = true
   result.value = null
 
   try {
-    const [resA, resB, reportsRes, predictRes] = await Promise.all([
-      api.get(`/movesets/${selection.value[0].movesetId}`),
-      api.get(`/movesets/${selection.value[1].movesetId}`),
+    const pairIds = [selection.value[0].movesetId, selection.value[1].movesetId]
+    const [batchRes, reportsRes, predictRes] = await Promise.all([
+      api.post('/movesets/batch', { ids: pairIds }),
       api
         .get('/compatibility', {
           params: {
@@ -708,13 +708,13 @@ const runCheck = async () => {
           },
         })
         .catch(() => ({ data: { compatibleCount: 0, incompatibleCount: 0, userVote: null } })),
-      api.get('/compatibility/predict', {
-        params: { movesets: `${selection.value[0].movesetId},${selection.value[1].movesetId}` },
-      }),
+      api.post('/compatibility/predict', { movesets: pairIds }),
     ])
 
-    const a = resA.data
-    const b = resB.data
+    const [a, b] = pairIds.map((id) =>
+      comparisonSide(batchRes.data.movesets.find((m) => m.movesetId === id))
+    )
+    if (!a || !b) throw new Error('Moveset not found')
     reports.value = reportsRes.data
 
     // The predict endpoint is the source of truth for which hooks/articles conflict and the overall severity.

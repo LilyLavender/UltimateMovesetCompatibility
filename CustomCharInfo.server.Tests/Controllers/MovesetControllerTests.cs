@@ -41,6 +41,68 @@ namespace CustomCharInfo.server.Tests.Controllers
             return "slot" + suffix;
         }
 
+        private static (List<Dictionary<string, object?>> movesets, object notFound) ReadBatch(IActionResult result)
+        {
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var movesets = ((System.Collections.IEnumerable)Prop<object>(ok.Value!, "Movesets")!)
+                .Cast<Dictionary<string, object?>>().ToList();
+            return (movesets, Prop<object>(ok.Value!, "NotFound")!);
+        }
+
+        [Fact]
+        public async Task Batch_FindsByIdSlottedIdAndGamebananaId_AndListsTheMisses()
+        {
+            AddMoveset(1, "One");
+            var two = AddMoveset(2, "Two");
+            AddMoveset(3, "Three", modPageUrl: "https://gamebanana.com/mods/555");
+            AddMoveset(4, "Four", modPageUrl: "https://gamebanana.com/mods/5556");
+
+            var result = await CreateController().GetMovesetsBatch(new MovesetBatchDto
+            {
+                Ids = new() { 1, 99 },
+                SlottedIds = new() { two.SlottedId.ToUpper(), "nope" },
+                GamebananaIds = new() { 555, 777 }
+            });
+
+            var (movesets, notFound) = ReadBatch(result);
+            Assert.Equal(new[] { 1, 2, 3 }, movesets.Select(m => (int)m["movesetId"]!).OrderBy(id => id));
+            Assert.Equal(two.SlottedId, movesets.Single(m => (int)m["movesetId"]! == 2)["slottedId"]);
+            Assert.NotNull(movesets[0]["hooks"]);
+            Assert.NotNull(movesets[0]["dependencies"]);
+            Assert.Equal(new[] { 99 }, Prop<List<int>>(notFound, "Ids"));
+            Assert.Equal(new[] { "nope" }, Prop<List<string>>(notFound, "SlottedIds"));
+            Assert.Equal(new[] { 777 }, Prop<List<int>>(notFound, "GamebananaIds"));
+        }
+
+        [Fact]
+        public async Task Batch_PrivateMoveset_RedactedByIdAndNotFoundBySlottedId()
+        {
+            var secret = AddMoveset(1, "Secret", isPrivate: true);
+            var controller = CreateController();
+
+            var (byId, _) = ReadBatch(await controller.GetMovesetsBatch(new MovesetBatchDto { Ids = new() { 1 } }));
+            var row = Assert.Single(byId);
+            Assert.Equal("???", row["moddedCharName"]);
+            Assert.Equal("???", row["slottedId"]);
+            Assert.Null(row["hooks"]);
+            Assert.Null(row["articles"]);
+
+            var (bySlotted, notFound) = ReadBatch(await controller.GetMovesetsBatch(
+                new MovesetBatchDto { SlottedIds = new() { secret.SlottedId } }));
+            Assert.Empty(bySlotted);
+            Assert.Equal(new[] { secret.SlottedId }, Prop<List<string>>(notFound, "SlottedIds"));
+        }
+
+        [Fact]
+        public async Task Batch_NoKeysOrTooMany_ReturnsBadRequest()
+        {
+            var controller = CreateController();
+
+            Assert.IsType<BadRequestObjectResult>(await controller.GetMovesetsBatch(new MovesetBatchDto()));
+            Assert.IsType<BadRequestObjectResult>(await controller.GetMovesetsBatch(
+                new MovesetBatchDto { Ids = Enumerable.Range(1, 101).ToList() }));
+        }
+
         [Fact]
         public async Task RecordView_CountsByIdOrSlottedId_AndStampsTheTime()
         {

@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.OutputCaching;
+using CustomCharInfo.server.Filters;
+using CustomCharInfo.server.Models.DTOs;
 
 namespace CustomCharInfo.server.Controllers
 {
@@ -86,6 +88,7 @@ namespace CustomCharInfo.server.Controllers
         }
 
         private const int MaxPredictMovesets = 10;
+        private const int MaxPredictMovesetsPost = 50;
         private const int MaxBatchReportMovesets = 25;
         private static readonly string[] SeverityOrder = { "compatible", "warning", "predicted-incompat", "incompatible" };
 
@@ -101,10 +104,25 @@ namespace CustomCharInfo.server.Controllers
                 return BadRequest("movesets is required.");
 
             var tokens = movesets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (tokens.Length < 2)
+            return await PredictAsync(tokens, MaxPredictMovesets);
+        }
+
+        [HttpPost("predict")]
+        [EnableCors("PublicApi")]
+        [EnableRateLimiting("public-heavy")]
+        [ApiExplorerSettings(GroupName = "public")]
+        [SkipPublicCacheEviction]
+        public async Task<IActionResult> PredictCompatibilityBatch([FromBody] PredictRequestDto dto)
+        {
+            return await PredictAsync(dto?.Tokens() ?? new List<string>(), MaxPredictMovesetsPost);
+        }
+
+        private async Task<IActionResult> PredictAsync(IReadOnlyList<string> tokens, int maxMovesets)
+        {
+            if (tokens.Count < 2)
                 return BadRequest("At least two movesets are required.");
-            if (tokens.Length > MaxPredictMovesets)
-                return BadRequest($"At most {MaxPredictMovesets} movesets are allowed per request.");
+            if (tokens.Count > maxMovesets)
+                return BadRequest($"At most {maxMovesets} movesets are allowed per request.");
 
             var ids = new List<int>();
             foreach (var token in tokens)
@@ -127,8 +145,12 @@ namespace CustomCharInfo.server.Controllers
                     m.SlotsEnd,
                     m.IsSlottable,
                     m.VanillaCharInternalName,
-                    Hooks = m.MovesetHooks.Select(mh => new { mh.HookId, mh.Hook.HookableStatusId }).ToList(),
-                    Articles = m.MovesetArticles.Select(ma => new { ma.ArticleId }).ToList()
+                    Hooks = m.MovesetHooks
+                        .Select(mh => new { mh.HookId, mh.Hook.HookableStatusId, mh.Hook.Offset, mh.Hook.Description })
+                        .ToList(),
+                    Articles = m.MovesetArticles
+                        .Select(ma => new { ma.ArticleId, Name = ma.Article.VanillaCharInternalName + "_" + ma.Article.ArticleName })
+                        .ToList()
                 })
                 .ToListAsync();
             var byId = movesetData.ToDictionary(m => m.MovesetId);
@@ -203,6 +225,14 @@ namespace CustomCharInfo.server.Controllers
                         Severity = pairSeverity,
                         ConflictingHookIds = conflictingHookIds,
                         ConflictingArticleIds = conflictingArticleIds,
+                        ConflictingHooks = a.Hooks
+                            .Where(h => conflictingHookIds.Contains(h.HookId))
+                            .Select(h => new { h.HookId, h.Offset, h.Description, h.HookableStatusId })
+                            .ToList(),
+                        ConflictingArticles = a.Articles
+                            .Where(x => conflictingArticleIds.Contains(x.ArticleId))
+                            .Select(x => new { x.ArticleId, x.Name })
+                            .ToList(),
                         SlotConflict = slotConflict
                     });
 
