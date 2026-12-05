@@ -180,7 +180,10 @@ namespace CustomCharInfo.server.Controllers
                     (m.MovesetModders.Any(mm => mm.ModderId == modderId)
                      || m.MovesetEditors.Any(me => me.ModderId == modderId)));
 
-            if (!hasPublicMovesets && !isAdmin && !userOwnsMoveset)
+            var userSubmitted = userId != null && await _context.ActionLogs
+                .AnyAsync(a => a.ItemTypeId == ItemTypes.Series && a.ItemId == id && a.UserId == userId);
+
+            if (!hasPublicMovesets && !isAdmin && !userOwnsMoveset && !userSubmitted)
                 return Forbid();
 
             var series = await _context.Series
@@ -349,8 +352,10 @@ namespace CustomCharInfo.server.Controllers
                 .OrderByDescending(a => a.CreatedAt)
                 .FirstOrDefaultAsync();
 
-            // Edits are only accepted while an admin has handed the series back to the user.
-            if (latestLog is null || !AcceptanceStates.PendingUser.Contains(latestLog.AcceptanceStateId))
+            // A modder's edit is only accepted while an admin has handed the series back to them
+            // Admins can edit in any state
+            var isAdmin = userFromId.IsAdmin();
+            if (!isAdmin && (latestLog is null || !AcceptanceStates.PendingUser.Contains(latestLog.AcceptanceStateId)))
                 return Forbid();
 
             if (string.IsNullOrWhiteSpace(dto.SeriesName))
@@ -379,15 +384,10 @@ namespace CustomCharInfo.server.Controllers
             });
 
             // Calculate new acceptance state
-            var user = await _userManager.Users
-                .Where(u => u.Id == userFromId.Id)
-                .Select(u => new { u.ModderId, u.UserTypeId })
-                .SingleOrDefaultAsync();
-
             int newState;
-            if (user?.UserTypeId >= UserTypes.Admin) { newState = AcceptanceStates.AutoAccepted; }
-            else if (latestLog.AcceptanceStateId == AcceptanceStates.PendingUserSoft) { newState = AcceptanceStates.PendingAdminSoft; }
-            else if (latestLog.AcceptanceStateId == AcceptanceStates.PendingUserHard) { newState = AcceptanceStates.PendingAdminHard; }
+            if (isAdmin) { newState = AcceptanceStates.AutoAccepted; }
+            else if (latestLog?.AcceptanceStateId == AcceptanceStates.PendingUserSoft) { newState = AcceptanceStates.PendingAdminSoft; }
+            else if (latestLog?.AcceptanceStateId == AcceptanceStates.PendingUserHard) { newState = AcceptanceStates.PendingAdminHard; }
             else { return Forbid(); }
 
             _context.ActionLogs.Add(new ActionLog

@@ -137,6 +137,26 @@ namespace CustomCharInfo.server.Tests.Controllers
             Assert.IsType<ForbidResult>(result);
         }
 
+        [Theory]
+        [InlineData(AcceptanceStates.AutoAccepted)]
+        [InlineData(AcceptanceStates.PendingAdminSoft)]
+        [InlineData(null)]
+        public async Task UpdateSeries_Admin_EditsInAnyState_AndIsAutoAccepted(int? latestState)
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            _db.Context.Series.Add(new Series { SeriesId = 1, SeriesName = "Original", SeriesIconUrl = "/old.png" });
+            _db.Context.SaveChanges();
+            if (latestState != null)
+                SeedData.AddActionLog(_db.Context, itemId: 1, acceptanceStateId: latestState.Value, DateTime.UtcNow.AddDays(-1), userId: "admin-1", itemTypeId: ItemTypes.Series);
+
+            var result = await CreateController("admin-1").UpdateSeries(1, new UpdateSeriesDto { SeriesName = "Original", SeriesIconUrl = "/new.png" });
+
+            Assert.IsType<NoContentResult>(result);
+            Assert.Equal("/new.png", (await _db.Context.Series.FindAsync(1))!.SeriesIconUrl);
+            var newest = _db.Context.ActionLogs.Where(a => a.ItemTypeId == ItemTypes.Series).OrderByDescending(a => a.CreatedAt).First();
+            Assert.Equal(AcceptanceStates.AutoAccepted, newest.AcceptanceStateId);
+        }
+
         [Fact]
         public async Task UpdateSeries_AfterAcceptance_UpdatesAndLogsDiff()
         {
@@ -236,6 +256,19 @@ namespace CustomCharInfo.server.Tests.Controllers
 
             var detail = Assert.IsType<OkObjectResult>((await controller.GetOneSeries(100)).Result);
             Assert.True(Assert.IsType<ReturnSeriesDto>(detail.Value).UserOwnsMoveset);
+        }
+
+        [Fact]
+        public async Task GetOneSeries_NoMovesetsYet_OpenToItsSubmitterOnly()
+        {
+            SeedData.AddUser(_db.Context, "modder-1", userTypeId: UserTypes.Modder);
+            SeedData.AddUser(_db.Context, "modder-2", userTypeId: UserTypes.Modder);
+            _db.Context.Series.Add(new Series { SeriesId = 1, SeriesName = "Brand New" });
+            _db.Context.SaveChanges();
+            SeedData.AddActionLog(_db.Context, itemId: 1, acceptanceStateId: AcceptanceStates.PendingUserHard, DateTime.UtcNow, userId: "modder-1", itemTypeId: ItemTypes.Series);
+
+            Assert.IsType<OkObjectResult>((await CreateController("modder-1").GetOneSeries(1)).Result);
+            Assert.IsType<ForbidResult>((await CreateController("modder-2").GetOneSeries(1)).Result);
         }
 
         [Fact]

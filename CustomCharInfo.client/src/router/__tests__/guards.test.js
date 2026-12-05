@@ -52,11 +52,19 @@ describe('router role guards', () => {
     })
   })
 
-  describe('/series/edit/:seriesId (modders must own or edit a moveset in the series)', () => {
-    const mockSeriesEditApi = ({ user, userOwnsMoveset, seriesStatus = 200 }) => {
+  describe('/series/edit/:seriesId (admins always, others only while handed back)', () => {
+    const seriesLog = (acceptanceStateId) => ({
+      itemType: { itemTypeId: 3 },
+      item: { seriesId: 1 },
+      acceptanceState: { acceptanceStateId },
+      createdAt: '2026-01-01T00:00:00Z',
+    })
+    const mockSeriesEditApi = ({ user, userOwnsMoveset, seriesStatus = 200, stateId = null }) => {
       api.get.mockImplementation((url) => {
         if (url === '/auth/me') return Promise.resolve({ data: user })
-        if (url === '/logs') return Promise.resolve({ data: [] })
+        if (url === '/logs') return Promise.resolve({ data: stateId ? [seriesLog(stateId)] : [] })
+        // The request-edit page loads these once the guard sends a modder there.
+        if (url === '/series' || url === '/logs/latest') return Promise.resolve({ data: [] })
         if (url === '/series/1') {
           if (seriesStatus !== 200) return Promise.reject({ response: { status: seriesStatus } })
           return Promise.resolve({ data: { seriesId: 1, userOwnsMoveset } })
@@ -74,8 +82,29 @@ describe('router role guards', () => {
       expect(router.currentRoute.value.query.httpCode).toBe('403 Forbidden')
     })
 
-    it('allows a modder who owns or edits a moveset in the series through', async () => {
+    it('sends a modder with a moveset in the series to request an edit when it is not handed back', async () => {
       mockSeriesEditApi({ user: { userTypeId: 2, modderId: 5 }, userOwnsMoveset: true })
+
+      await router.push('/series/edit/1')
+
+      expect(router.currentRoute.value.name).toBe('RequestEditSeries')
+      expect(router.currentRoute.value.query.series).toBe('1')
+    })
+
+    it('allows a modder through while the series is handed back for editing', async () => {
+      mockSeriesEditApi({
+        user: { userTypeId: 2, modderId: 5 },
+        userOwnsMoveset: false,
+        stateId: 3,
+      })
+
+      await router.push('/series/edit/1')
+
+      expect(router.currentRoute.value.name).toBe('EditSeries')
+    })
+
+    it('allows an admin through in any state', async () => {
+      mockSeriesEditApi({ user: { userTypeId: 3 }, userOwnsMoveset: false, stateId: 7 })
 
       await router.push('/series/edit/1')
 
