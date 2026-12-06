@@ -72,7 +72,7 @@ namespace CustomCharInfo.server.Helpers
                 VanillaChar   = ResolveStr(vanillaNameMap, moveset.VanillaCharInternalName),
                 Series        = ResolveInt(seriesNameMap, moveset.SeriesId),
                 moveset.SlottedId, moveset.ReplacementId, moveset.SlotsStart, moveset.SlotsEnd,
-                moveset.IsSlottable,
+                moveset.IsSlottable, moveset.DionysusMode, moveset.DionysusSlotCount,
                 Availability  = ResolveInt(releaseStateNameMap, moveset.ReleaseStateId),
                 moveset.HasGlobalOpff, moveset.HasCharacterOpff,
                 moveset.HasAgentInit, moveset.HasGlobalOnLinePre, moveset.HasGlobalOnLineEnd,
@@ -91,10 +91,10 @@ namespace CustomCharInfo.server.Helpers
                     .Select(d => depNameMap.TryGetValue(d.DependencyId, out var n) ? n : d.DependencyId.ToString())
                     .OrderBy(x => x)),
                 Hooks         = string.Join(", ", moveset.MovesetHooks
-                    .Select(h => hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description)
+                    .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
                     .OrderBy(x => x)),
                 Articles      = string.Join(", ", moveset.MovesetArticles
-                    .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
+                    .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))
                     .OrderBy(x => x)),
                 Constants     = MovesetConstants.Describe(moveset.MovesetConstants),
                 Gallery       = MovesetGallery.Describe(moveset.MovesetMedia),
@@ -112,10 +112,10 @@ namespace CustomCharInfo.server.Helpers
                 .Select(did => depNameMap.TryGetValue(did, out var n) ? n : did.ToString())
                 .OrderBy(x => x));
             var newHooks = string.Join(", ", (dto.Hooks ?? new())
-                .Select(h => hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description)
+                .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
                 .OrderBy(x => x));
             var newArticles = string.Join(", ", (dto.Articles ?? new())
-                .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
+                .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))
                 .OrderBy(x => x));
 
             var diff = DiffHelper.Build(new (string, object?, object?)[]
@@ -128,6 +128,8 @@ namespace CustomCharInfo.server.Helpers
                 ("SlotsStart",      snap.SlotsStart,        dto.SlotsStart),
                 ("SlotsEnd",        snap.SlotsEnd,          dto.SlotsEnd),
                 ("Slottable",       snap.IsSlottable,       dto.IsSlottable ?? true),
+                ("Dionysus",        DionysusModes.Name(snap.DionysusMode), DionysusModes.Name(dto.DionysusMode ?? DionysusModes.NonDionysusOnly)),
+                ("DionysusCostumes", snap.DionysusSlotCount, dto.DionysusSlotCount),
                 ("Availability",    snap.Availability,      ResolveInt(releaseStateNameMap, dto.ReleaseStateId)),
                 ("GlobalOPFF",      snap.HasGlobalOpff,     dto.HasGlobalOpff),
                 ("CharacterOPFF",   snap.HasCharacterOpff,  dto.HasCharacterOpff),

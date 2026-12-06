@@ -92,18 +92,25 @@
 
               <dt>{{ slotsLabel }}</dt>
               <dd>
-                {{ moveset.vanillaChar?.displayName }}
-                <span class="mono">{{
-                  moveset.slotsStart && moveset.slotsEnd
-                    ? formatSlotRange(moveset.slotsStart, moveset.slotsEnd)
-                    : 'c???'
-                }}</span>
-                <StatusTag v-if="moveset.isSlottable === false" variant="neutral" class="slot-tag">
-                  <v-tooltip activator="parent" location="top">
-                    No marker files, so it can't be moved to other slots.
-                  </v-tooltip>
-                  Fixed slots
-                </StatusTag>
+                <div v-if="hasNonDionysusRelease(moveset.dionysusMode)" class="slots-line">
+                  <StatusTag variant="neutral" class="slots-line__tag">Non-Dionysus</StatusTag>
+                  {{ moveset.vanillaChar?.displayName }}
+                  <span class="mono">{{
+                    moveset.slotsStart && moveset.slotsEnd
+                      ? formatSlotRange(moveset.slotsStart, moveset.slotsEnd)
+                      : 'c???'
+                  }}</span>
+                  <span v-if="moveset.isSlottable === false" class="slots-line__lock">
+                    <v-tooltip activator="parent" location="top">
+                      Fixed slots. No marker files, so it can't be moved to other slots.
+                    </v-tooltip>
+                    <v-icon size="14" aria-label="Fixed slots">mdi-lock</v-icon>
+                  </span>
+                </div>
+                <div v-if="hasDionysusRelease(moveset.dionysusMode)" class="slots-line">
+                  <StatusTag variant="neutral" class="slots-line__tag">Dionysus</StatusTag>
+                  {{ dionysusSlotsText }}
+                </div>
               </dd>
 
               <dt>Availability</dt>
@@ -267,6 +274,7 @@
               <tr>
                 <th>Article</th>
                 <th>Cloned from</th>
+                <th v-if="articlesHaveEditions">Release</th>
               </tr>
             </thead>
             <tbody>
@@ -277,6 +285,9 @@
                 </td>
                 <td class="mono">
                   {{ ma.article.vanillaCharInternalName }}_{{ ma.article.articleName }}
+                </td>
+                <td v-if="articlesHaveEditions" class="cell-nowrap">
+                  {{ EDITION_NAMES[ma.edition ?? Edition.Both] }}
                 </td>
               </tr>
             </tbody>
@@ -296,15 +307,27 @@
                 <th>Offset</th>
                 <th>Hook</th>
                 <th>Usage</th>
+                <th v-if="hooksHaveEditions">Release</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="mh in moveset.movesetHooks" :key="mh.hookId ?? mh.hook.offset">
                 <td class="mono cell-nowrap">{{ formatOffset(mh.hook.offset) }}</td>
-                <td>{{ mh.hook.description }}</td>
+                <td>
+                  {{ mh.hook.description }}
+                  <StatusTag v-if="mh.slotHookUnderDionysus" variant="neutral" class="slot-tag">
+                    <v-tooltip activator="parent" location="top">
+                      Under Dionysus this is hooked for this fighter only.
+                    </v-tooltip>
+                    Slot hook
+                  </StatusTag>
+                </td>
                 <td class="muted">
                   <template v-if="mh.description">{{ mh.description }}</template>
                   <em v-else>(unknown usage)</em>
+                </td>
+                <td v-if="hooksHaveEditions" class="cell-nowrap">
+                  {{ EDITION_NAMES[mh.edition ?? Edition.Both] }}
                 </td>
               </tr>
             </tbody>
@@ -358,7 +381,14 @@ import {
   AcceptanceState,
   ReleaseState,
   CONSTANT_KIND_NAMES,
+  Edition,
+  EDITION_NAMES,
 } from '@/globals'
+import {
+  DEFAULT_DIONYSUS_SLOT_COUNT,
+  hasDionysusRelease,
+  hasNonDionysusRelease,
+} from '@/services/dionysus'
 import { dateOnlyStringToLocalDate } from '@/services/dateOnly'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
@@ -439,6 +469,18 @@ const stackTables = computed(() => {
   if (!m) return false
   return m.movesetArticles.length + m.movesetHooks.length + constants.value.length < 10
 })
+
+const dionysusSlotsText = computed(() => {
+  const count = moveset.value?.dionysusSlotCount || DEFAULT_DIONYSUS_SLOT_COUNT
+  return `${count} ${count === 1 ? 'slot' : 'slots'}, ${moveset.value?.vanillaChar?.displayName} base`
+})
+
+const articlesHaveEditions = computed(() =>
+  (moveset.value?.movesetArticles ?? []).some((ma) => ma.edition)
+)
+const hooksHaveEditions = computed(() =>
+  (moveset.value?.movesetHooks ?? []).some((mh) => mh.edition)
+)
 
 const slotsLabel = computed(() => {
   const now = new Date()
@@ -1216,5 +1258,20 @@ onMounted(async () => {
 
 .slot-tag {
   margin-left: 8px;
+}
+
+.slots-line + .slots-line {
+  margin-top: 4px;
+}
+
+.slots-line__tag {
+  margin-right: 6px;
+}
+
+.slots-line__lock {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--tx-2);
+  vertical-align: middle;
 }
 </style>

@@ -287,6 +287,8 @@ namespace CustomCharInfo.server.Controllers
                     HasSourceCode = x.Moveset.SourceCode != null && x.Moveset.SourceCode != "",
                     HasModsWikiLink = x.Moveset.ModsWikiLink != null && x.Moveset.ModsWikiLink != "",
                     IsSlottable = x.Moveset.IsSlottable,
+                    x.Moveset.DionysusMode,
+                    x.Moveset.DionysusSlotCount,
                 })
                 .ToListAsync();
 

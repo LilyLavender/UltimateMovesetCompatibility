@@ -31,6 +31,8 @@ namespace CustomCharInfo.server.Controllers
                     SlotsStart = m.SlotsStart ?? 0,
                     SlotsEnd = m.SlotsEnd ?? 0,
                     m.IsSlottable,
+                    m.DionysusMode,
+                    m.DionysusSlotCount,
                     IsPrivate = m.PrivateMoveset == true,
                     LatestState = _context.ActionLogs
                         .Where(a => a.ItemTypeId == ItemTypes.Moveset && a.ItemId == m.MovesetId)
@@ -58,6 +60,8 @@ namespace CustomCharInfo.server.Controllers
                             m.SlotsStart,
                             m.SlotsEnd,
                             m.IsSlottable,
+                            m.DionysusMode,
+                            m.DionysusSlotCount,
                             m.IsPrivate
                         })
                         .ToList()
@@ -163,8 +167,13 @@ namespace CustomCharInfo.server.Controllers
                             ? "???"
                             : x.Moveset.ReplacementId,
 
-                    SlotsRange = $"c{x.Moveset.SlotsStart:D2}-c{x.Moveset.SlotsEnd:D2}",
+                    // Null for a Dionysus-only moveset, takes no slots of its base character
+                    SlotsRange = x.Moveset.DionysusMode == DionysusModes.DionysusOnly
+                        ? null
+                        : $"c{x.Moveset.SlotsStart:D2}-c{x.Moveset.SlotsEnd:D2}",
                     IsSlottable = x.Moveset.IsSlottable,
+                    x.Moveset.DionysusMode,
+                    x.Moveset.DionysusSlotCount,
                     ReleaseState = x.Moveset.ReleaseState.ReleaseStateName,
 
                     // Flags
@@ -178,7 +187,8 @@ namespace CustomCharInfo.server.Controllers
                     Articles = x.Moveset.MovesetArticles.Select(ma => new
                     {
                         Original = $"{ma.Article.VanillaCharInternalName}_{ma.Article.ArticleName}",
-                        Cloned = x.Moveset.PrivateMoveset == true ? "???" : ma.ModdedName
+                        Cloned = x.Moveset.PrivateMoveset == true ? "???" : ma.ModdedName,
+                        ma.Edition
                     }),
 
                     // Hooks
@@ -186,7 +196,9 @@ namespace CustomCharInfo.server.Controllers
                     {
                         mh.Hook.Offset,
                         mh.Hook.Description,
-                        Usage = x.Moveset.PrivateMoveset == true ? "???" : mh.Description
+                        Usage = x.Moveset.PrivateMoveset == true ? "???" : mh.Description,
+                        mh.Edition,
+                        mh.SlotHookUnderDionysus
                     })
                 })
                 .ToListAsync();

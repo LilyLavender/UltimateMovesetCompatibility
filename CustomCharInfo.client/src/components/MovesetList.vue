@@ -2,7 +2,7 @@
   <div class="moveset-list-all no-select">
     <!-- Controls -->
     <div v-if="showControls" class="filters">
-      <LabeledField label="Search" class="filters__search">
+      <LabeledField label="Search">
         <v-text-field
           v-model="searchQuery"
           placeholder="Name, series, creator"
@@ -36,6 +36,19 @@
           :items="releaseStates"
           item-title="releaseStateName"
           item-value="releaseStateName"
+        />
+      </LabeledField>
+
+      <LabeledField label="Dionysus">
+        <v-select
+          v-model="filterDionysus"
+          density="compact"
+          hide-details
+          :items="[
+            { title: 'All', value: 'all' },
+            { title: 'Has a Dionysus release', value: 'yes' },
+            { title: 'Non-Dionysus only', value: 'no' },
+          ]"
         />
       </LabeledField>
 
@@ -197,6 +210,7 @@ import { isAdmin as isAdminUser } from '@/navigation'
 import { ItemType, BLOCKED_ACCEPTANCE_STATES, ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
 import { releaseDateSections, compareByName } from '@/services/releaseSections'
 import { formatOffset } from '@/services/offsets'
+import { hasDionysusRelease } from '@/services/dionysus'
 
 const props = defineProps({
   movesets: {
@@ -239,6 +253,7 @@ const searchQuery = ref('')
 const showJokeMovesets = ref(false)
 const filterOpenSource = ref('all')
 const filterOnModsWiki = ref('all')
+const filterDionysus = ref('all')
 
 const vanillaCharFilter = (_, query, item) => {
   const q = query.toLowerCase()
@@ -376,6 +391,13 @@ const processedMovesets = computed(() => {
     list = list.filter((m) => !m.hasModsWikiLink)
   }
 
+  // Dionysus filter
+  if (filterDionysus.value === 'yes') {
+    list = list.filter((m) => hasDionysusRelease(m.dionysusMode))
+  } else if (filterDionysus.value === 'no') {
+    list = list.filter((m) => !hasDionysusRelease(m.dionysusMode))
+  }
+
   // Sort
   if (sortMode.value === 'releaseDate') {
     return list
@@ -485,10 +507,6 @@ onMounted(async () => {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px 16px;
   margin-bottom: 14px;
-}
-
-.filters__search {
-  grid-column: span 2;
 }
 
 /* Character, article, and hook share four columns in equal thirds */

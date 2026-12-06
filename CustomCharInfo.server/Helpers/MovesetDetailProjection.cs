@@ -19,6 +19,8 @@ namespace CustomCharInfo.server.Helpers
                 SlotsStart = m.SlotsStart,
                 SlotsEnd = m.SlotsEnd,
                 IsSlottable = m.IsSlottable,
+                DionysusMode = m.DionysusMode,
+                DionysusSlotCount = m.DionysusSlotCount,
                 ReleaseStateId = m.ReleaseStateId,
 
                 HasGlobalOpff = m.HasGlobalOpff,
@@ -100,6 +102,7 @@ namespace CustomCharInfo.server.Helpers
                         ModdedName = ma.ModdedName,
                         Description = ma.Description,
                         SortOrder = ma.SortOrder,
+                        Edition = ma.Edition,
                         Article = new ArticleSummaryDto
                         {
                             ArticleId = ma.Article.ArticleId,
@@ -114,6 +117,8 @@ namespace CustomCharInfo.server.Helpers
                     {
                         Description = mh.Description,
                         SortOrder = mh.SortOrder,
+                        Edition = mh.Edition,
+                        SlotHookUnderDionysus = mh.SlotHookUnderDionysus,
                         Hook = new HookSummaryDto
                         {
                             HookId = mh.Hook.HookId,

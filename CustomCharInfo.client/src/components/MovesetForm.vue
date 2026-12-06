@@ -153,6 +153,8 @@
             v-model:slots-start="form.slotsStart"
             v-model:slots-end="form.slotsEnd"
             v-model:is-slottable="form.isSlottable"
+            v-model:dionysus-mode="form.dionysusMode"
+            v-model:dionysus-slot-count="form.dionysusSlotCount"
             :vanilla-chars="vanillaChars"
           />
 
@@ -291,6 +293,7 @@
           v-model="form.articles"
           :article-options="articles"
           :vanilla-char-internal-name="form.vanillaCharInternalName"
+          :dionysus-mode="form.dionysusMode"
         />
       </FormSection>
 
@@ -299,6 +302,7 @@
           v-model="form.hooks"
           :hook-options="hooks"
           :character-name="form.moddedCharName"
+          :dionysus-mode="form.dionysusMode"
         />
       </FormSection>
 
@@ -406,7 +410,18 @@ import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { carriesFilesOrLink } from '@/services/dropData'
 import thumbhUnknown from '@/assets/thumb_h_unknown.png'
 import movesetHeroUnknown from '@/assets/moveset_hero_unknown.png'
-import { IMAGE_UPLOAD_SPECS, CONTRIBUTION_ROLE_ORDER, CONTRIBUTION_ROLE_NAMES } from '@/globals'
+import {
+  IMAGE_UPLOAD_SPECS,
+  CONTRIBUTION_ROLE_ORDER,
+  CONTRIBUTION_ROLE_NAMES,
+  DionysusMode,
+  Edition,
+} from '@/globals'
+import {
+  MAX_DIONYSUS_SLOT_COUNT,
+  hasDionysusRelease,
+  hasNonDionysusRelease,
+} from '@/services/dionysus'
 import { dateOnlyStringToLocalDate, localDateToDateOnlyString } from '@/services/dateOnly'
 import { useNotify } from '@/composables/useNotify'
 import { useAuthStore } from '@/stores/auth'
@@ -494,6 +509,8 @@ const form = ref({
   slotsStart: null,
   slotsEnd: null,
   isSlottable: true,
+  dionysusMode: DionysusMode.NonDionysusOnly,
+  dionysusSlotCount: null,
   releaseDate: null,
   releaseStateId: null,
   modpackName: '',
@@ -687,6 +704,7 @@ onMounted(async () => {
           articleId: a.article.articleId,
           moddedName: a.moddedName,
           description: a.description,
+          edition: a.edition ?? Edition.Both,
         })) || []
       form.value.hooks =
         res.data.movesetHooks?.map((h) => ({
@@ -694,6 +712,8 @@ onMounted(async () => {
           offset: h.hook.offset,
           hookDescription: h.hook.description,
           description: h.description,
+          edition: h.edition ?? Edition.Both,
+          slotHookUnderDionysus: !!h.slotHookUnderDionysus,
         })) || []
       form.value.constants =
         res.data.movesetConstants?.map((c) => ({
@@ -741,17 +761,28 @@ const formattedReleaseDate = computed({
 })
 
 const submit = async () => {
-  const slotsStart = parseInt(form.value.slotsStart)
-  const slotsEnd = parseInt(form.value.slotsEnd)
-
-  // Validate slots
-  if (isNaN(slotsStart) || isNaN(slotsEnd) || slotsStart < 8 || slotsEnd > 255) {
-    notify.warning('Please ensure Start Slot and End Slot are between 8 and 255.')
-    return
+  // Validate slots for non-dionysus movesets
+  if (hasNonDionysusRelease(form.value.dionysusMode)) {
+    const slotsStart = parseInt(form.value.slotsStart)
+    const slotsEnd = parseInt(form.value.slotsEnd)
+    if (isNaN(slotsStart) || isNaN(slotsEnd) || slotsStart < 8 || slotsEnd > 255) {
+      notify.warning('Please ensure Start Slot and End Slot are between 8 and 255.')
+      return
+    }
+    if (slotsStart > slotsEnd) {
+      notify.warning('Please ensure End Slot is greater than Start Slot.')
+      return
+    }
   }
-  if (slotsStart > slotsEnd) {
-    notify.warning('Please ensure End Slot is greater than Start Slot.')
-    return
+
+  if (hasDionysusRelease(form.value.dionysusMode)) {
+    const count = parseInt(form.value.dionysusSlotCount)
+    if (isNaN(count) || count < 1 || count > MAX_DIONYSUS_SLOT_COUNT) {
+      notify.warning(
+        `Please ensure the number of costumes is between 1 and ${MAX_DIONYSUS_SLOT_COUNT}.`
+      )
+      return
+    }
   }
 
   if (!someoneOnCard()) {

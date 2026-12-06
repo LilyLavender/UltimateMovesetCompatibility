@@ -17,6 +17,8 @@ namespace CustomCharInfo.server.Models
 
         public string? Description { get; set; }
 
+        public int Edition { get; set; }
+
         public int SortOrder { get; set; }
     }
 }

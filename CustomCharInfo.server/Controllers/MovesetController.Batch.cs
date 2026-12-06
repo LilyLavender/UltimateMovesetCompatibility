@@ -91,6 +91,8 @@ namespace CustomCharInfo.server.Controllers
                     m.ReplacementId,
                     m.SlotsStart,
                     m.SlotsEnd,
+                    m.DionysusMode,
+                    m.DionysusSlotCount,
                     m.ModPageUrl,
                     m.HasGlobalOpff,
                     Dependencies = m.MovesetDependencies
@@ -98,7 +100,7 @@ namespace CustomCharInfo.server.Controllers
                         .ToList(),
                     Hooks = m.MovesetHooks
                         .OrderBy(mh => mh.SortOrder)
-                        .Select(mh => new { mh.HookId, mh.Hook.Offset, mh.Hook.HookableStatusId })
+                        .Select(mh => new { mh.HookId, mh.Hook.Offset, mh.Hook.HookableStatusId, mh.Edition, mh.SlotHookUnderDionysus })
                         .ToList(),
                     Constants = m.MovesetConstants
                         .OrderBy(mc => mc.SortOrder)
@@ -111,7 +113,8 @@ namespace CustomCharInfo.server.Controllers
                             ma.ArticleId,
                             ma.Article.VanillaCharInternalName,
                             ma.Article.ArticleName,
-                            ma.ModdedName
+                            ma.ModdedName,
+                            ma.Edition
                         })
                         .ToList()
                 })
@@ -137,6 +140,8 @@ namespace CustomCharInfo.server.Controllers
                 result["replacementId"] = hidden ? Redacted : extra.ReplacementId;
                 result["slotsStart"] = extra.SlotsStart;
                 result["slotsEnd"] = extra.SlotsEnd;
+                result["dionysusMode"] = extra.DionysusMode;
+                result["dionysusSlotCount"] = extra.DionysusSlotCount;
                 result["modPageUrl"] = hidden ? null : extra.ModPageUrl;
                 result["dependencies"] = hidden ? null : extra.Dependencies;
                 result["hooks"] = hidden ? null : extra.Hooks;

@@ -38,6 +38,23 @@
         <AppButton size="sm" icon="mdi-check" class="list-editor__commit" @click="commitDraft">
           {{ editingIndex !== null ? 'Update hook' : 'Add hook' }}
         </AppButton>
+        <div v-if="showEdition || showSlotHook" class="list-editor__edition">
+          <LabeledField v-if="showEdition" label="Release">
+            <v-select
+              v-model="draft.edition"
+              :items="editionOptions"
+              density="compact"
+              hide-details
+            />
+          </LabeledField>
+          <v-checkbox
+            v-if="showSlotHook"
+            v-model="draft.slotHookUnderDionysus"
+            label="Hooked per fighter under Dionysus"
+            density="compact"
+            hide-details
+          />
+        </div>
       </div>
     </v-expand-transition>
 
@@ -48,6 +65,16 @@
           <strong class="mono">{{ formatOffset(entry.offset) }}</strong>
           <span class="muted">{{ entry.hookDescription }}</span>
           <span v-if="entry.description" class="faint">{{ entry.description }}</span>
+          <StatusTag
+            v-if="isBothMode && entry.edition"
+            variant="neutral"
+            :label="EDITION_NAMES[entry.edition]"
+          />
+          <StatusTag
+            v-if="hasDionysus && entry.slotHookUnderDionysus"
+            variant="neutral"
+            label="Slot hook"
+          />
         </span>
         <span class="list-editor__actions">
           <button
@@ -87,24 +114,40 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { DionysusMode, Edition, EDITION_NAMES } from '@/globals'
+import { editionOptions, hasDionysusRelease, appliesToDionysus } from '@/services/dionysus'
 import { moveItem } from '@/services/listUtils'
 import { formatOffset } from '@/services/offsets'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
+import StatusTag from '@/components/StatusTag.vue'
 
-// Editable list of the hooks a moveset uses: { hookId, offset, hookDescription, description }.
+// Editable list of the hooks a moveset uses: { hookId, offset, hookDescription, description, edition, slotHookUnderDionysus }.
 // offset and hookDescription are copied from the chosen hook so the list can render without a lookup.
+// The release choice shows only for a moveset with both releases, and the slot hook switch only for a row its Dionysus release uses.
 const props = defineProps({
   hookOptions: { type: Array, default: () => [] },
   characterName: { type: String, default: '' },
+  dionysusMode: { type: Number, default: DionysusMode.NonDionysusOnly },
 })
 const hooks = defineModel({ type: Array, default: () => [] })
 
-const emptyDraft = () => ({ hookId: null, description: '' })
+const emptyDraft = () => ({
+  hookId: null,
+  description: '',
+  edition: Edition.Both,
+  slotHookUnderDionysus: false,
+})
 const draft = ref(emptyDraft())
 const showForm = ref(false)
 const editingIndex = ref(null)
+
+const isBothMode = computed(() => props.dionysusMode === DionysusMode.Both)
+const hasDionysus = computed(() => hasDionysusRelease(props.dionysusMode))
+const showEdition = isBothMode
+const draftEdition = computed(() => (isBothMode.value ? draft.value.edition : Edition.Both))
+const showSlotHook = computed(() => hasDionysus.value && appliesToDionysus(draftEdition.value))
 
 // Closing the form also discards any in-progress edit.
 const toggleForm = () => {
@@ -125,6 +168,8 @@ const commitDraft = () => {
     offset: hook.offset,
     hookDescription: hook.description,
     description: draft.value.description,
+    edition: draftEdition.value,
+    slotHookUnderDionysus: showSlotHook.value && !!draft.value.slotHookUnderDionysus,
   }
 
   if (editingIndex.value !== null) {
@@ -141,7 +186,12 @@ const commitDraft = () => {
 const editEntry = (i) => {
   editingIndex.value = i
   const entry = hooks.value[i]
-  draft.value = { hookId: entry.hookId, description: entry.description }
+  draft.value = {
+    hookId: entry.hookId,
+    description: entry.description,
+    edition: entry.edition ?? Edition.Both,
+    slotHookUnderDionysus: !!entry.slotHookUnderDionysus,
+  }
   showForm.value = true
 }
 </script>
@@ -177,6 +227,18 @@ const editEntry = (i) => {
 
 .list-editor__commit {
   margin-bottom: 5px;
+}
+
+.list-editor__edition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 4px 20px;
+  grid-column: 1 / -1;
+}
+
+.list-editor__edition > :first-child {
+  min-width: 220px;
 }
 
 .list-editor__list {

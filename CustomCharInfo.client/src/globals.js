@@ -161,6 +161,30 @@ export const GALLERY_LIMITS = Object.freeze({
   maxDescription: 200,
 })
 
+export const DionysusMode = Object.freeze({
+  NonDionysusOnly: 1,
+  DionysusOnly: 2,
+  Both: 3,
+})
+
+export const DIONYSUS_MODE_NAMES = Object.freeze({
+  [DionysusMode.NonDionysusOnly]: 'Works without Dionysus only',
+  [DionysusMode.DionysusOnly]: 'Works with Dionysus only',
+  [DionysusMode.Both]: 'Has both releases',
+})
+
+export const Edition = Object.freeze({
+  Both: 0,
+  NonDionysusOnly: 1,
+  DionysusOnly: 2,
+})
+
+export const EDITION_NAMES = Object.freeze({
+  [Edition.Both]: 'Both releases',
+  [Edition.NonDionysusOnly]: 'Non-Dionysus only',
+  [Edition.DionysusOnly]: 'Dionysus only',
+})
+
 export const ConstantKind = Object.freeze({
   Flag: 1,
   Int: 2,

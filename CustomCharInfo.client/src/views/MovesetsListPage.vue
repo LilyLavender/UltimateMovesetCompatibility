@@ -137,6 +137,7 @@ import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
 import { formatOffset } from '@/services/offsets'
+import { dionysusSummary, costumeCountText } from '@/services/dionysus'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -227,7 +228,9 @@ const baseHeaders = [
     headerProps: { class: 'core-col' },
     cellProps: { class: 'core-col' },
   },
+  { title: 'Costumes', key: 'costumes' },
   { title: 'Slottable', key: 'isSlottable' },
+  { title: 'Dionysus', key: 'dionysus' },
   { title: 'Release', key: 'releaseState' },
   { title: 'Global OPFF', key: 'hasGlobalOpff' },
   { title: 'Char OPFF', key: 'hasCharacterOpff' },
@@ -308,6 +311,9 @@ const headers = computed(() => [
 const normalizedMovesets = computed(() =>
   movesets.value.map((m) => {
     const row = { ...m }
+
+    row.dionysus = dionysusSummary(m.dionysusMode)
+    row.costumes = costumeCountText(m.dionysusMode, m.slotsRange, m.dionysusSlotCount)
 
     row.slotReplacementId =
       m.slottedId === m.replacementId ? String(m.slottedId) : `${m.slottedId}-${m.replacementId}`

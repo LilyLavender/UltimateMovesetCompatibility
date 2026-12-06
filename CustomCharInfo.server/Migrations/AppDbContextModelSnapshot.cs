@@ -595,6 +595,12 @@ namespace CustomCharInfo.server.Migrations
                         .HasMaxLength(6)
                         .HasColumnType("character varying(6)");
 
+                    b.Property<int>("DionysusMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DionysusSlotCount")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("GamebananaWipId")
                         .HasColumnType("integer");
 
@@ -740,6 +746,9 @@ namespace CustomCharInfo.server.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ModdedName")
                         .IsRequired()
@@ -969,6 +978,12 @@ namespace CustomCharInfo.server.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SlotHookUnderDionysus")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");

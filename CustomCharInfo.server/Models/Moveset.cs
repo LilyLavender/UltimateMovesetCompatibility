@@ -28,6 +28,9 @@ namespace CustomCharInfo.server.Models
 
         public bool IsSlottable { get; set; } = true;
 
+        public int DionysusMode { get; set; } = DionysusModes.NonDionysusOnly;
+        public int? DionysusSlotCount { get; set; }
+
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }

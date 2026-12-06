@@ -16,6 +16,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
         public bool IsSlottable { get; set; }
+        public int DionysusMode { get; set; }
+        public int? DionysusSlotCount { get; set; }
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }
@@ -127,6 +129,7 @@ namespace CustomCharInfo.server.Models.DTOs
         public string ModdedName { get; set; }
         public string Description { get; set; }
         public int SortOrder { get; set; }
+        public int Edition { get; set; }
     }
 
     public class ArticleSummaryDto
@@ -141,6 +144,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public HookSummaryDto Hook { get; set; }
         public string Description { get; set; }
         public int SortOrder { get; set; }
+        public int Edition { get; set; }
+        public bool SlotHookUnderDionysus { get; set; }
     }
 
     public class HookSummaryDto

@@ -36,7 +36,7 @@
     <SkeletonTable v-if="loading" :headers="['Character', 'Slots']" :columns="[1, 6]" :rows="12" />
 
     <TableScroll v-else min-width="720px" class="reveal">
-      <div class="grid-table">
+      <div class="grid-table" :class="{ 'grid-table--dionysus': hasDionysusColumn }">
         <!-- Header row -->
         <div class="g-row header-row">
           <div class="char-col">Character</div>
@@ -47,6 +47,12 @@
                 {{ formatSlot(t) }}
               </div>
             </template>
+          </div>
+          <div v-if="hasDionysusColumn" class="dio-col dio-col--head">
+            <v-tooltip activator="parent" location="top">
+              Movesets with a Dionysus release are their own fighter and do not overwrite vanilla slots.
+            </v-tooltip>
+            Dionysus
           </div>
         </div>
 
@@ -106,6 +112,19 @@
               </router-link>
             </template>
           </div>
+          <div v-if="hasDionysusColumn" class="dio-col" :style="{ height: rowHeight(row) + 'px' }">
+            <template v-for="m in row.dionysus" :key="m.movesetId">
+              <span v-if="m.isPrivate" class="dio-item dio-item--private">???</span>
+              <router-link
+                v-else
+                :to="{ name: 'MovesetDetail', params: { movesetId: m.movesetId } }"
+                class="dio-item"
+              >
+                <v-tooltip activator="parent" location="top" :text="dionysusTooltipText(m)" />
+                {{ displayName(m) }}
+              </router-link>
+            </template>
+          </div>
         </div>
       </div>
     </TableScroll>
@@ -116,6 +135,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 import { formatSlot, formatSlotRange } from '@/services/slots'
+import { dionysusSlotRange, hasDionysusRelease, hasNonDionysusRelease } from '@/services/dionysus'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -138,9 +158,21 @@ const movesetsByChar = computed(() => {
   return map
 })
 
+// Only non-Dionysus releases take slots, list Dionysus releases beside the row
+const slottedGrid = computed(() =>
+  gridData.value.map((row) => ({
+    ...row,
+    movesets: row.movesets.filter((m) => hasNonDionysusRelease(m.dionysusMode)),
+  }))
+)
+
+const hasDionysusColumn = computed(() =>
+  gridData.value.some((row) => row.movesets.some((m) => hasDionysusRelease(m.dionysusMode)))
+)
+
 const minSlot = computed(() => {
   let min = Infinity
-  gridData.value.forEach((row) =>
+  slottedGrid.value.forEach((row) =>
     row.movesets.forEach((m) => {
       if (m.slotsStart < min) min = m.slotsStart
     })
@@ -150,7 +182,7 @@ const minSlot = computed(() => {
 
 const maxSlot = computed(() => {
   let max = -Infinity
-  gridData.value.forEach((row) =>
+  slottedGrid.value.forEach((row) =>
     row.movesets.forEach((m) => {
       if (m.slotsEnd > max) max = m.slotsEnd
     })
@@ -179,7 +211,11 @@ function iconUrl(internalName) {
 }
 
 function rowHeight(row) {
-  return Math.max(row.laneCount, 1) * LANE_H
+  return Math.max(row.laneCount, row.dionysus.length, 1) * LANE_H
+}
+
+function dionysusTooltipText(m) {
+  return `${displayName(m)} (Dionysus, ${dionysusSlotRange(m.dionysusSlotCount)})`
 }
 
 function slotRangeText(m) {
@@ -245,11 +281,16 @@ const processedGrid = computed(() => {
     .filter((c) => c.vanillaCharInternalName !== 'kirby')
     .map((c) => {
       const raw = movesetsByChar.value[c.vanillaCharInternalName] ?? []
-      const { movesets, laneCount } = assignLanesAndOverlaps(raw)
+      const { movesets, laneCount } = assignLanesAndOverlaps(
+        raw.filter((m) => hasNonDionysusRelease(m.dionysusMode))
+      )
       return {
         vanillaChar: c.vanillaCharInternalName,
         displayName: c.displayName,
         movesets,
+        dionysus: raw
+          .filter((m) => hasDionysusRelease(m.dionysusMode))
+          .sort((a, b) => a.name.localeCompare(b.name)),
         laneCount,
         movesetCount: raw.length,
       }
@@ -291,8 +332,48 @@ onMounted(async () => {
   font-size: 12px;
 }
 
+.grid-table--dionysus {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
 .g-row {
   display: contents;
+}
+
+.dio-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 200px;
+  padding: 0 8px;
+  border-left: 2px solid var(--line-2);
+}
+
+.dio-col--head {
+  justify-content: center;
+  color: var(--tx-2);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.dio-item {
+  flex: none;
+  height: 26px;
+  overflow: hidden;
+  color: var(--tx-2);
+  line-height: 26px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+a.dio-item:hover {
+  color: var(--white);
+}
+
+.dio-item--private {
+  color: var(--tx-3);
 }
 
 .g-row > * {

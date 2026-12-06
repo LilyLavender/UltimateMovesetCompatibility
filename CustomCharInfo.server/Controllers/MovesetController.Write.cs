@@ -24,6 +24,10 @@ namespace CustomCharInfo.server.Controllers
             if (creditError != null)
                 return BadRequest(creditError);
 
+            var dionysusError = MovesetDionysus.Normalize(dto);
+            if (dionysusError != null)
+                return BadRequest(dionysusError);
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -53,6 +57,8 @@ namespace CustomCharInfo.server.Controllers
                 {
                     HookId = h.HookId,
                     Description = h.Description,
+                    Edition = h.Edition,
+                    SlotHookUnderDionysus = h.SlotHookUnderDionysus,
                     SortOrder = i
                 }).ToList() ?? new List<MovesetHook>(),
                 MovesetArticles = dto.Articles?.Select((a, i) => new MovesetArticle
@@ -60,6 +66,7 @@ namespace CustomCharInfo.server.Controllers
                     ArticleId = a.ArticleId,
                     ModdedName = a.ModdedName,
                     Description = a.Description,
+                    Edition = a.Edition,
                     SortOrder = i
                 }).ToList() ?? new List<MovesetArticle>()
             };
@@ -256,6 +263,10 @@ namespace CustomCharInfo.server.Controllers
                 return BadRequest("DependencyIds, Hooks, and Articles must be present (even if empty).");
             }
 
+            var dionysusError = MovesetDionysus.Normalize(dto);
+            if (dionysusError != null)
+                return BadRequest(dionysusError);
+
             List<MovesetConstant>? constants = null;
             if (dto.Constants != null)
             {
@@ -313,6 +324,8 @@ namespace CustomCharInfo.server.Controllers
                     MovesetId = id,
                     HookId = h.HookId,
                     Description = h.Description,
+                    Edition = h.Edition,
+                    SlotHookUnderDionysus = h.SlotHookUnderDionysus,
                     SortOrder = i
                 })
                 .ToList();
@@ -338,6 +351,7 @@ namespace CustomCharInfo.server.Controllers
                     ArticleId = a.ArticleId,
                     ModdedName = a.ModdedName,
                     Description = a.Description,
+                    Edition = a.Edition,
                     SortOrder = i
                 })
                 .ToList();
