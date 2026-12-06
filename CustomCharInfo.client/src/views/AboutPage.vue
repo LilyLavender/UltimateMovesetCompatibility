@@ -21,6 +21,10 @@
       </p>
 
       <p>
+        <router-link :to="{ name: 'Support' }">See what UMC costs to run</router-link> and how the current month is going.
+      </p>
+
+      <p>
         If you have suggestions as to how I can improve UMC, feel free to
         <a
           href="https://github.com/LilyLavender/UltimateMovesetCompatibility/issues"

@@ -209,6 +209,12 @@ export const adminTiles = [
         description: 'Gallery items shown on the home page.',
       },
       {
+        label: 'Funding',
+        to: { name: 'FundingAdmin' },
+        icon: 'mdi-cash-multiple',
+        description: 'Monthly cost, money received, and funding goal.',
+      },
+      {
         label: 'Delete movesets',
         to: { name: 'MovesetDeleteManager' },
         icon: 'mdi-delete-sweep',
@@ -284,6 +290,7 @@ export const adminTiles = [
 
 export const footerLinks = [
   { label: 'About UMC', to: { name: 'AboutPage' } },
+  { label: 'Support UMC', to: { name: 'Support' } },
   { label: 'Photo submissions', to: { name: 'PhotoSubmissions' } },
   { label: 'Privacy policy', to: { name: 'PrivacyPolicyPage' } },
   { label: 'API', to: { name: 'ApiPage' } },

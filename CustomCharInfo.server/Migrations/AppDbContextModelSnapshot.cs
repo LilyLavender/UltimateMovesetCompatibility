@@ -768,6 +768,82 @@ namespace CustomCharInfo.server.Migrations
                     b.ToTable("MovesetDependencies");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingEntry", b =>
+                {
+                    b.Property<int>("FundingEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FundingEntryId"));
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("KofiPaymentId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.HasKey("FundingEntryId");
+
+                    b.ToTable("FundingEntries");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingMonthlyCost", b =>
+                {
+                    b.Property<int>("FundingMonthlyCostId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FundingMonthlyCostId"));
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateOnly>("EffectiveMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("FundingMonthlyCostId");
+
+                    b.HasIndex("EffectiveMonth")
+                        .IsUnique();
+
+                    b.ToTable("FundingMonthlyCosts");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingSettings", b =>
+                {
+                    b.Property<int>("FundingSettingsId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KofiUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly?>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("FundingSettingsId");
+
+                    b.ToTable("FundingSettings");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetConstant", b =>
                 {
                     b.Property<int>("MovesetConstantId")

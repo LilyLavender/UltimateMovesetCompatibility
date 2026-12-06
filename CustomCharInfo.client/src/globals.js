@@ -128,6 +128,16 @@ export const ContributionRole = Object.freeze({
   Other: 8,
 })
 
+export const FundingSource = Object.freeze({
+  Manual: 1,
+  Kofi: 2,
+})
+
+export const FUNDING_SOURCE_NAMES = Object.freeze({
+  [FundingSource.Manual]: 'Manual',
+  [FundingSource.Kofi]: 'Ko-fi',
+})
+
 export const MediaKind = Object.freeze({
   Image: 1,
   Video: 2,

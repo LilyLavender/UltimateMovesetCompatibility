@@ -54,6 +54,8 @@ import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
 import UpcomingOrderPage from '@/views/UpcomingOrderPage.vue'
 import MovesetViewsPage from '@/views/MovesetViewsPage.vue'
 import MediaPicksPage from '@/views/MediaPicksPage.vue'
+import FundingAdminPage from '@/views/FundingAdminPage.vue'
+import SupportPage from '@/views/SupportPage.vue'
 // Blog
 import BlogPage from '@/views/BlogPage.vue'
 import BlogPostForm from '@/components/BlogPostForm.vue'
@@ -381,6 +383,19 @@ const routes = [
     component: MediaPicksPage,
     meta: { title: 'Media Picks' },
     beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/funding-admin',
+    name: 'FundingAdmin',
+    component: FundingAdminPage,
+    meta: { title: 'Funding' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/support',
+    name: 'Support',
+    component: SupportPage,
+    meta: { title: 'Support UMC' },
   },
   {
     path: '/about',

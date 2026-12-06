@@ -92,6 +92,12 @@ namespace CustomCharInfo.server.Models
         public static readonly int[] ProfileVisible = { Coding, Animation, Modelling, Rendering, Sounds, Effects, ConceptDesign };
     }
 
+    public static class FundingSources
+    {
+        public const int Manual = 1;
+        public const int Kofi = 2;
+    }
+
     public static class MediaKinds
     {
         public const int Image = 1;
