@@ -138,6 +138,18 @@ export const FUNDING_SOURCE_NAMES = Object.freeze({
   [FundingSource.Kofi]: 'Ko-fi',
 })
 
+export const KofiStatus = Object.freeze({
+  Pending: 1,
+  Counted: 2,
+  Dismissed: 3,
+})
+
+export const KOFI_STATUS_NAMES = Object.freeze({
+  [KofiStatus.Pending]: 'Pending',
+  [KofiStatus.Counted]: 'Counted',
+  [KofiStatus.Dismissed]: 'Dismissed',
+})
+
 export const MediaKind = Object.freeze({
   Image: 1,
   Video: 2,

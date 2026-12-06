@@ -10,7 +10,7 @@
           :icon="tile.icon"
           :label="tile.label"
           :description="tile.description"
-          :badge="tile.badge === 'pendingAdmin' && pendingAdminCount ? pendingAdminCount : ''"
+          :badge="badgeCounts[tile.badge] || ''"
         />
       </div>
     </template>
@@ -27,9 +27,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
-import { ItemType, PENDING_ADMIN_STATES } from '@/globals'
+import { ItemType, PENDING_ADMIN_STATES, KofiStatus } from '@/globals'
 import { adminTiles } from '@/navigation'
 import PageShell from '@/components/PageShell.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
@@ -37,6 +37,22 @@ import ToolTile from '@/components/ToolTile.vue'
 import ActionLogList from '@/components/ActionLogList.vue'
 
 const pendingAdminCount = ref(0)
+const pendingKofiCount = ref(0)
+
+// Keyed by badge in navigation.js
+const badgeCounts = computed(() => ({
+  pendingAdmin: pendingAdminCount.value,
+  pendingKofi: pendingKofiCount.value,
+}))
+
+onMounted(async () => {
+  try {
+    const res = await api.get('/kofi/admin/payments', { params: { status: KofiStatus.Pending } })
+    pendingKofiCount.value = res.data.length
+  } catch {
+    pendingKofiCount.value = 0
+  }
+})
 
 // The badge on the action log manager tile: items whose newest log is waiting on an admin.
 onMounted(async () => {

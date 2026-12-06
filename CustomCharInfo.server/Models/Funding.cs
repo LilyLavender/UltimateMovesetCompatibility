@@ -40,8 +40,7 @@ namespace CustomCharInfo.server.Models
 
         public int Source { get; set; }
 
-        [MaxLength(64)]
-        public string? KofiPaymentId { get; set; }
+        public int? KofiPaymentId { get; set; }
 
         [MaxLength(450)]
         public string? CreatedByUserId { get; set; }

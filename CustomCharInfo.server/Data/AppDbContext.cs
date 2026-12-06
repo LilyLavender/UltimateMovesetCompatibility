@@ -27,6 +27,7 @@ namespace CustomCharInfo.server.Data
         public DbSet<FundingSettings> FundingSettings { get; set; }
         public DbSet<FundingMonthlyCost> FundingMonthlyCosts { get; set; }
         public DbSet<FundingEntry> FundingEntries { get; set; }
+        public DbSet<KofiPayment> KofiPayments { get; set; }
         public DbSet<HookableStatus> HookableStatuses { get; set; }
         public DbSet<GameVersion> GameVersions { get; set; }
         public DbSet<GameVersionShift> GameVersionShifts { get; set; }
@@ -102,6 +103,10 @@ namespace CustomCharInfo.server.Data
 
             modelBuilder.Entity<MovesetConstant>()
                 .HasIndex(mc => new { mc.MovesetId, mc.Value })
+                .IsUnique();
+
+            modelBuilder.Entity<KofiPayment>()
+                .HasIndex(p => p.MessageId)
                 .IsUnique();
 
             modelBuilder.Entity<FundingMonthlyCost>()

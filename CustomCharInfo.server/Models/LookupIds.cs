@@ -98,6 +98,13 @@ namespace CustomCharInfo.server.Models
         public const int Kofi = 2;
     }
 
+    public static class KofiStatuses
+    {
+        public const int Pending = 1;
+        public const int Counted = 2;
+        public const int Dismissed = 3;
+    }
+
     public static class MediaKinds
     {
         public const int Image = 1;

@@ -213,6 +213,7 @@ export const adminTiles = [
         to: { name: 'FundingAdmin' },
         icon: 'mdi-cash-multiple',
         description: 'Monthly cost, money received, and funding goal.',
+        badge: 'pendingKofi',
       },
       {
         label: 'Delete movesets',

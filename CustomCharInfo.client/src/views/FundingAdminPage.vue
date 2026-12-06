@@ -92,6 +92,10 @@
       </v-table>
     </TableScroll>
 
+    <!-- Ko-fi inbox -->
+    <SectionHeading title="From Ko-fi" />
+    <KofiInbox ref="kofiInbox" @changed="reload" />
+
     <!-- Entries -->
     <SectionHeading title="Money received" :count="entries.length" />
     <section class="panel form-row">
@@ -201,7 +205,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { format } from 'date-fns'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
@@ -222,6 +226,7 @@ import AppButton from '@/components/AppButton.vue'
 import TableScroll from '@/components/TableScroll.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import FundingBand from '@/components/FundingBand.vue'
+import KofiInbox from '@/components/KofiInbox.vue'
 import FundingMonthsTable from '@/components/FundingMonthsTable.vue'
 
 const notify = useNotify()
@@ -229,13 +234,13 @@ const dialogProps = useDialogProps()
 const { funding, refresh } = useFunding()
 
 const loading = ref(true)
+const kofiInbox = ref(null)
 const settings = ref({ startMonth: '', kofiUrl: '' })
 const costs = ref([])
 const entries = ref([])
 
 const today = () => localDateToDateOnlyString(new Date())
 const formatDate = (dateOnly) => format(dateOnlyStringToLocalDate(dateOnly), 'PP')
-const totalReceived = computed(() => entries.value.reduce((sum, e) => sum + e.amountUsd, 0))
 
 const readAmount = (text) => {
   const value = Number(text)
@@ -363,7 +368,9 @@ const askDeleteEntry = (entry) => {
   deleteTarget.value = {
     url: `/funding/admin/entries/${entry.fundingEntryId}`,
     label: `the ${formatUsd(entry.amountUsd)} entry`,
-    detail: `Received ${formatDate(entry.receivedOn)}. The totals visitors see drop by that amount.`,
+    detail:
+      `Received ${formatDate(entry.receivedOn)}. The totals visitors see drop by that amount.` +
+      (entry.kofiPaymentId ? ' Its Ko-fi payment goes back to the inbox.' : ''),
   }
   deleteOpen.value = true
 }
@@ -375,6 +382,7 @@ const confirmDelete = async () => {
     deleteOpen.value = false
     if (editingId.value) resetEntryForm()
     await reload()
+    await kofiInbox.value?.reload()
     notify.success('Deleted.')
   } catch (err) {
     notify.error('Could not delete it.', err)

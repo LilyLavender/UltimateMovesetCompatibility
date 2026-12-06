@@ -223,6 +223,13 @@ namespace CustomCharInfo.server.Controllers
             var entry = await _context.FundingEntries.FindAsync(id);
             if (entry == null) return NotFound();
 
+            if (entry.KofiPaymentId is { } paymentId)
+            {
+                var payment = await _context.KofiPayments.FindAsync(paymentId);
+                if (payment != null)
+                    payment.Status = KofiStatuses.Pending;
+            }
+
             _context.FundingEntries.Remove(entry);
             await _context.SaveChangesAsync();
             return NoContent();
