@@ -9,6 +9,8 @@ import {
   dionysusSlotRange,
   dionysusSummary,
   appliesToDionysus,
+  PredictEdition,
+  rowsOfEdition,
 } from '@/services/dionysus'
 
 describe('dionysus service', () => {
@@ -55,5 +57,17 @@ describe('dionysus service', () => {
     expect(appliesToDionysus(Edition.Both)).toBe(true)
     expect(appliesToDionysus(Edition.DionysusOnly)).toBe(true)
     expect(appliesToDionysus(Edition.NonDionysusOnly)).toBe(false)
+  })
+
+  it('keeps the rows a release has', () => {
+    const rows = [
+      { id: 1, edition: Edition.Both },
+      { id: 2, edition: Edition.NonDionysusOnly },
+      { id: 3, edition: Edition.DionysusOnly },
+      { id: 4 },
+    ]
+    expect(rowsOfEdition(rows, PredictEdition.Dionysus).map((r) => r.id)).toEqual([1, 3, 4])
+    expect(rowsOfEdition(rows, PredictEdition.NonDionysus).map((r) => r.id)).toEqual([1, 2, 4])
+    expect(rowsOfEdition(null, PredictEdition.Dionysus)).toEqual([])
   })
 })

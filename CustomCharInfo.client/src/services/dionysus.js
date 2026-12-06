@@ -45,3 +45,12 @@ export const costumeCountText = (mode, slotsRange, dionysusCount) => {
 
 // Whether a hook or article row applies to the Dionysus release of its moveset
 export const appliesToDionysus = (edition) => edition !== Edition.NonDionysusOnly
+
+export const PredictEdition = Object.freeze({ Dionysus: 'dionysus', NonDionysus: 'non-dionysus' })
+
+export const rowsOfEdition = (rows, predictEdition) =>
+  (rows ?? []).filter((row) =>
+    predictEdition === PredictEdition.Dionysus
+      ? row.edition !== Edition.NonDionysusOnly
+      : row.edition !== Edition.DionysusOnly
+  )

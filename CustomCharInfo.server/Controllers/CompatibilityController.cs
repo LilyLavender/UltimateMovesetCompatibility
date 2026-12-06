@@ -98,13 +98,13 @@ namespace CustomCharInfo.server.Controllers
         [EnableRateLimiting("public-heavy")]
         [ApiExplorerSettings(GroupName = "public")]
         [OutputCache(PolicyName = "Public")]
-        public async Task<IActionResult> PredictCompatibility([FromQuery] string movesets)
+        public async Task<IActionResult> PredictCompatibility([FromQuery] string movesets, [FromQuery] bool dionysus = false)
         {
             if (string.IsNullOrWhiteSpace(movesets))
                 return BadRequest("movesets is required.");
 
             var tokens = movesets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            return await PredictAsync(tokens, MaxPredictMovesets);
+            return await PredictAsync(tokens, MaxPredictMovesets, dionysus);
         }
 
         [HttpPost("predict")]
@@ -114,10 +114,10 @@ namespace CustomCharInfo.server.Controllers
         [SkipPublicCacheEviction]
         public async Task<IActionResult> PredictCompatibilityBatch([FromBody] PredictRequestDto dto)
         {
-            return await PredictAsync(dto?.Tokens() ?? new List<string>(), MaxPredictMovesetsPost);
+            return await PredictAsync(dto?.Tokens() ?? new List<string>(), MaxPredictMovesetsPost, dto?.Dionysus ?? false);
         }
 
-        private async Task<IActionResult> PredictAsync(IReadOnlyList<string> tokens, int maxMovesets)
+        private async Task<IActionResult> PredictAsync(IReadOnlyList<string> tokens, int maxMovesets, bool dionysus)
         {
             if (tokens.Count < 2)
                 return BadRequest("At least two movesets are required.");
@@ -135,7 +135,7 @@ namespace CustomCharInfo.server.Controllers
             if (ids.Distinct().Count() != ids.Count)
                 return BadRequest("Duplicate movesets in request.");
 
-            var movesetData = await _context.Movesets
+            var movesetRows = await _context.Movesets
                 .Where(m => ids.Contains(m.MovesetId))
                 .Select(m => new
                 {
@@ -144,20 +144,53 @@ namespace CustomCharInfo.server.Controllers
                     m.SlotsStart,
                     m.SlotsEnd,
                     m.IsSlottable,
+                    m.DionysusMode,
                     m.VanillaCharInternalName,
                     m.HasGlobalOpff,
                     Constants = m.MovesetConstants
                         .Select(mc => new { mc.Value, mc.Kind })
                         .ToList(),
                     Hooks = m.MovesetHooks
-                        .Select(mh => new { mh.HookId, mh.Hook.HookableStatusId, mh.Hook.Offset, mh.Hook.Description })
+                        .Select(mh => new { mh.HookId, mh.Hook.HookableStatusId, mh.Hook.Offset, mh.Hook.Description, mh.Edition, mh.SlotHookUnderDionysus })
                         .ToList(),
                     Articles = m.MovesetArticles
-                        .Select(ma => new { ma.ArticleId, Name = ma.Article.VanillaCharInternalName + "_" + ma.Article.ArticleName })
+                        .Select(ma => new { ma.ArticleId, Name = ma.Article.VanillaCharInternalName + "_" + ma.Article.ArticleName, ma.ModdedName, ma.Edition })
                         .ToList()
                 })
                 .ToListAsync();
+
+            // Check each moveset only as one release
+            var movesetData = movesetRows
+                .Select(m =>
+                {
+                    bool isDionysus = m.DionysusMode == DionysusModes.DionysusOnly
+                        || (dionysus && m.DionysusMode == DionysusModes.Both);
+                    int otherEdition = isDionysus ? Editions.NonDionysusOnly : Editions.DionysusOnly;
+                    return new
+                    {
+                        m.MovesetId,
+                        m.SlottedId,
+                        m.SlotsStart,
+                        m.SlotsEnd,
+                        m.IsSlottable,
+                        m.VanillaCharInternalName,
+                        m.HasGlobalOpff,
+                        m.Constants,
+                        IsDionysus = isDionysus,
+                        RequiresDionysus = m.DionysusMode == DionysusModes.DionysusOnly,
+                        Hooks = m.Hooks
+                            .Where(h => h.Edition != otherEdition)
+                            .Select(h => new { h.HookId, h.HookableStatusId, h.Offset, h.Description, IsSlotHook = isDionysus && h.SlotHookUnderDionysus })
+                            .ToList(),
+                        Articles = m.Articles
+                            .Where(x => x.Edition != otherEdition)
+                            .Select(x => new { x.ArticleId, x.Name, x.ModdedName })
+                            .ToList()
+                    };
+                })
+                .ToList();
             var byId = movesetData.ToDictionary(m => m.MovesetId);
+            static string EditionName(bool isDionysus) => isDionysus ? "dionysus" : "non-dionysus";
 
             static bool SlotsOverlap(int? aStart, int? aEnd, int? bStart, int? bEnd)
             {
@@ -185,11 +218,19 @@ namespace CustomCharInfo.server.Controllers
                     }
 
                     var conflictingHookIds = new List<int>();
+                    var slotHookClashIds = new List<int>();
                     foreach (var hookA in a.Hooks)
                     {
-                        if (!b.Hooks.Any(h => h.HookId == hookA.HookId)) continue;
+                        var hookB = b.Hooks.FirstOrDefault(h => h.HookId == hookA.HookId);
+                        if (hookB == null) continue;
+                        if (hookA.IsSlotHook && hookB.IsSlotHook) continue;
                         conflictingHookIds.Add(hookA.HookId);
-                        if (hookA.HookableStatusId == HookableStatuses.MoreThanOnce)
+                        if (hookA.IsSlotHook || hookB.IsSlotHook)
+                        {
+                            slotHookClashIds.Add(hookA.HookId);
+                            Escalate("incompatible");
+                        }
+                        else if (hookA.HookableStatusId == HookableStatuses.MoreThanOnce)
                             Escalate("warning");
                         else if (hookA.HookableStatusId == HookableStatuses.OnlyOnce)
                             Escalate("incompatible");
@@ -199,9 +240,24 @@ namespace CustomCharInfo.server.Controllers
 
                     var conflictingArticleIds = new List<int>();
                     bool sameChar = a.VanillaCharInternalName == b.VanillaCharInternalName;
-                    bool slotsOverlap = SlotsOverlap(a.SlotsStart, a.SlotsEnd, b.SlotsStart, b.SlotsEnd);
+                    bool bothNonDionysus = !a.IsDionysus && !b.IsDionysus;
+                    bool slotsOverlap = bothNonDionysus && SlotsOverlap(a.SlotsStart, a.SlotsEnd, b.SlotsStart, b.SlotsEnd);
+                    var sameNameArticleIds = new List<int>();
                     foreach (var artA in a.Articles)
                     {
+                        if (!bothNonDionysus)
+                        {
+                            // Sharing a vanilla article is fine for Dionysus releases
+                            // Two Dionysus releases on one base need different modded article names
+                            if (a.IsDionysus && b.IsDionysus && sameChar
+                                && b.Articles.Any(x => string.Equals(x.ModdedName, artA.ModdedName, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                conflictingArticleIds.Add(artA.ArticleId);
+                                sameNameArticleIds.Add(artA.ArticleId);
+                                Escalate("incompatible");
+                            }
+                            continue;
+                        }
                         if (!b.Articles.Any(x => x.ArticleId == artA.ArticleId)) continue;
                         if (sameChar)
                         {
@@ -242,15 +298,20 @@ namespace CustomCharInfo.server.Controllers
                         Moveset1 = new { MovesetId = a.MovesetId, a.SlottedId },
                         Moveset2 = new { MovesetId = b.MovesetId, b.SlottedId },
                         Severity = pairSeverity,
+                        Edition1 = EditionName(a.IsDionysus),
+                        Edition2 = EditionName(b.IsDionysus),
+                        RequiresDionysus = dionysus
+                            ? new List<int>()
+                            : new[] { a, b }.Where(m => m.RequiresDionysus).Select(m => m.MovesetId).ToList(),
                         ConflictingHookIds = conflictingHookIds,
                         ConflictingArticleIds = conflictingArticleIds,
                         ConflictingHooks = a.Hooks
                             .Where(h => conflictingHookIds.Contains(h.HookId))
-                            .Select(h => new { h.HookId, h.Offset, h.Description, h.HookableStatusId })
+                            .Select(h => new { h.HookId, h.Offset, h.Description, h.HookableStatusId, SlotHookClash = slotHookClashIds.Contains(h.HookId) })
                             .ToList(),
                         ConflictingArticles = a.Articles
                             .Where(x => conflictingArticleIds.Contains(x.ArticleId))
-                            .Select(x => new { x.ArticleId, x.Name })
+                            .Select(x => new { x.ArticleId, x.Name, SameModdedName = sameNameArticleIds.Contains(x.ArticleId) })
                             .ToList(),
                         SlotConflict = slotConflict,
                         ConflictingConstants = conflictingConstants,
@@ -262,7 +323,7 @@ namespace CustomCharInfo.server.Controllers
                 }
             }
 
-            return Ok(new { Pairs = pairs, OverallSeverity = overallSeverity });
+            return Ok(new { Pairs = pairs, OverallSeverity = overallSeverity, Dionysus = dionysus });
         }
 
         // Every pair with at least one vote

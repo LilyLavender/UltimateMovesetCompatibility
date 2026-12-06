@@ -13,6 +13,8 @@ namespace CustomCharInfo.server.Models.DTOs
     {
         public List<JsonElement>? Movesets { get; set; }
 
+        public bool Dionysus { get; set; }
+
         public List<string> Tokens() => (Movesets ?? new())
             .Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : e.GetRawText())
             .Select(t => t.Trim())
