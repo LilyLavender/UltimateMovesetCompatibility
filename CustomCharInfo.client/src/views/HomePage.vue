@@ -27,6 +27,8 @@
     <SkeletonList v-if="loading" :count="RELEASE_LIMIT" :max-rows="RELEASE_ROWS" />
     <MovesetList v-else class="reveal" :movesets="upcomingReleases" :max-rows="RELEASE_ROWS" />
 
+    <HomeGalleryPicks />
+
     <template v-if="latestBlogPost">
       <SectionHeading title="Latest from the blog" :to="{ name: 'Blog' }" link-label="View blog" />
       <BlogPost :post="latestBlogPost" />
@@ -57,6 +59,7 @@ import SectionHeading from '@/components/SectionHeading.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
 import MovesetList from '@/components/MovesetList.vue'
 import BlogPost from '@/components/BlogPost.vue'
+import HomeGalleryPicks from '@/components/HomeGalleryPicks.vue'
 
 useHead({
   title: 'Ultimate Moveset Compatibility',

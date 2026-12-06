@@ -203,6 +203,12 @@ export const adminTiles = [
         description: 'Movesets ranked by page views.',
       },
       {
+        label: 'Media picks',
+        to: { name: 'MediaPicks' },
+        icon: 'mdi-image-multiple',
+        description: 'Gallery items shown on the home page.',
+      },
+      {
         label: 'Delete movesets',
         to: { name: 'MovesetDeleteManager' },
         icon: 'mdi-delete-sweep',

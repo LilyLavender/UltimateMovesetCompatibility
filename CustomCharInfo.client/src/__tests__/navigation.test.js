@@ -98,7 +98,7 @@ describe('role predicates', () => {
     expect(items.slice(-2)).toEqual(['Admin portal', 'Sign out'])
     expect(items).not.toContain('Submit a moveset')
     expect(labels(visibleItems(subnavs.blog.actions, admin))).toContain('Add post')
-    expect(adminTiles.flatMap((g) => g.items).length).toBe(16)
+    expect(adminTiles.flatMap((g) => g.items).length).toBe(17)
   })
 
   it('super admin: sees everything an admin sees, and only they pass isSuperAdmin', () => {
