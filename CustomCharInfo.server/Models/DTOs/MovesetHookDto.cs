@@ -9,6 +9,9 @@ namespace CustomCharInfo.server.Models.DTOs
 
         public string? Description { get; set; }
 
+        public int Edition { get; set; }
+        public bool SlotHookUnderDionysus { get; set; }
+
         public int SortOrder { get; set; }
     }
 }

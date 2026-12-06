@@ -375,7 +375,18 @@ namespace CustomCharInfo.server.Controllers
 
             var isOther = plugin.MovesetId == null && plugin.DependencyId == null;
 
-            if (dto.Name != null) plugin.Name = dto.Name;
+            if (dto.Name != null)
+            {
+                var name = dto.Name.Trim();
+                if (name.Length == 0) return BadRequest("A plugin needs a name.");
+                if (plugin.MovesetId == null && !string.Equals(name, plugin.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    var taken = await _context.Plugins.AnyAsync(p =>
+                        p.PluginId != id && p.MovesetId == null && p.Name.ToLower() == name.ToLower());
+                    if (taken) return Conflict($"Another plugin is already named '{name}'.");
+                }
+                plugin.Name = name;
+            }
             if (dto.Description != null && isOther) plugin.Description = dto.Description;
             if (dto.DefaultLearnMoreUrl != null) plugin.DefaultLearnMoreUrl = dto.DefaultLearnMoreUrl;
 

@@ -92,12 +92,25 @@
 
               <dt>{{ slotsLabel }}</dt>
               <dd>
-                {{ moveset.vanillaChar?.displayName }}
-                <span class="mono">{{
-                  moveset.slotsStart && moveset.slotsEnd
-                    ? formatSlotRange(moveset.slotsStart, moveset.slotsEnd)
-                    : 'c???'
-                }}</span>
+                <div v-if="hasNonDionysusRelease(moveset.dionysusMode)" class="slots-line">
+                  <StatusTag variant="neutral" class="slots-line__tag">Non-Dionysus</StatusTag>
+                  {{ moveset.vanillaChar?.displayName }}
+                  <span class="mono">{{
+                    moveset.slotsStart && moveset.slotsEnd
+                      ? formatSlotRange(moveset.slotsStart, moveset.slotsEnd)
+                      : 'c???'
+                  }}</span>
+                  <span v-if="moveset.isSlottable === false" class="slots-line__lock">
+                    <v-tooltip activator="parent" location="top">
+                      Fixed slots. No marker files, so it can't be moved to other slots.
+                    </v-tooltip>
+                    <v-icon size="14" aria-label="Fixed slots">mdi-lock</v-icon>
+                  </span>
+                </div>
+                <div v-if="hasDionysusRelease(moveset.dionysusMode)" class="slots-line">
+                  <StatusTag variant="neutral" class="slots-line__tag">Dionysus</StatusTag>
+                  {{ dionysusSlotsText }}
+                </div>
               </dd>
 
               <dt>Availability</dt>
@@ -115,6 +128,11 @@
                 </template>
                 <template v-else>{{ moveset.releaseState?.releaseStateName }}</template>
               </dd>
+
+              <template v-if="gamebananaUpdatedAt">
+                <dt>Last update</dt>
+                <dd>{{ gamebananaUpdatedAt.toLocaleDateString() }}</dd>
+              </template>
 
               <template v-if="moveset.modsWikiLink">
                 <dt>Wiki</dt>
@@ -160,9 +178,19 @@
                 rel="noopener"
                 class="dependency"
               >
+                <img
+                  v-if="md.dependency.logoUrl"
+                  :src="md.dependency.logoUrl"
+                  class="dependency__logo"
+                  alt=""
+                />
+                <v-icon v-else-if="md.dependency.icon" size="14">{{ md.dependency.icon }}</v-icon>
                 {{ md.dependency.name }}
-                <v-icon size="13">mdi-open-in-new</v-icon>
+                <v-icon v-if="!md.dependency.logoUrl && !md.dependency.icon" size="13">
+                  mdi-open-in-new
+                </v-icon>
               </a>
+              <span class="dependencies__corner" aria-hidden="true"></span>
             </div>
             <p v-else class="panel__empty">No dependencies set!</p>
             <AppButton
@@ -210,40 +238,36 @@
 
           <section class="panel panel--functions">
             <h3 class="panel__title">Functions</h3>
-            <div class="functions">
+            <div v-if="usedFunctions.length > 0" class="functions">
               <v-tooltip
-                v-for="fn in functionRows"
+                v-for="fn in usedFunctions"
                 :key="fn.key"
                 :text="fn.tip"
                 location="top"
                 open-delay="500"
               >
                 <template #activator="{ props }">
-                  <span v-bind="props">
-                    <StatusTag
-                      :variant="moveset[fn.key] ? 'ok' : 'neutral'"
-                      :icon="moveset[fn.key] ? 'mdi-check-bold' : 'mdi-close-thick'"
-                    >
-                      {{ fn.label }}
-                    </StatusTag>
-                  </span>
+                  <span v-bind="props" class="dependency dependency--static">{{ fn.label }}</span>
                 </template>
               </v-tooltip>
             </div>
+            <p v-else class="panel__empty">Doesn't use any functions!</p>
           </section>
         </div>
       </div>
 
       <!-- Tables full width under both columns -->
       <div
-        v-if="moveset.movesetArticles.length || moveset.movesetHooks.length"
+        v-if="moveset.movesetArticles.length || moveset.movesetHooks.length || constants.length"
         class="tables"
         :class="{ 'tables--stacked': stackTables }"
       >
         <section
           v-if="moveset.movesetArticles.length"
           class="panel panel--table"
-          :class="{ 'panel--table-right': stackTables || !moveset.movesetHooks.length }"
+          :class="{
+            'panel--table-right': stackTables || !(moveset.movesetHooks.length || constants.length),
+          }"
         >
           <h3 class="panel__title panel__title--inset">
             Articles
@@ -256,6 +280,7 @@
               <tr>
                 <th>Article</th>
                 <th>Cloned from</th>
+                <th v-if="articlesHaveEditions">Release</th>
               </tr>
             </thead>
             <tbody>
@@ -266,6 +291,9 @@
                 </td>
                 <td class="mono">
                   {{ ma.article.vanillaCharInternalName }}_{{ ma.article.articleName }}
+                </td>
+                <td v-if="articlesHaveEditions" class="cell-nowrap">
+                  {{ EDITION_NAMES[ma.edition ?? Edition.Both] }}
                 </td>
               </tr>
             </tbody>
@@ -284,15 +312,53 @@
               <tr>
                 <th>Offset</th>
                 <th>Hook</th>
-                <th>Why it is used</th>
+                <th>Usage</th>
+                <th v-if="hooksHaveEditions">Release</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="mh in moveset.movesetHooks" :key="mh.hookId ?? mh.hook.offset">
                 <td class="mono cell-nowrap">{{ formatOffset(mh.hook.offset) }}</td>
-                <td>{{ mh.hook.description }}</td>
+                <td>
+                  {{ mh.hook.description }}
+                  <StatusTag v-if="mh.slotHookUnderDionysus" variant="neutral" class="slot-tag">
+                    <v-tooltip activator="parent" location="top">
+                      Under Dionysus this is hooked for this fighter only.
+                    </v-tooltip>
+                    Slot hook
+                  </StatusTag>
+                </td>
                 <td class="muted">
                   <template v-if="mh.description">{{ mh.description }}</template>
+                  <em v-else>(unknown usage)</em>
+                </td>
+                <td v-if="hooksHaveEditions" class="cell-nowrap">
+                  {{ EDITION_NAMES[mh.edition ?? Edition.Both] }}
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </section>
+
+        <section v-if="constants.length" class="panel panel--table panel--table-right">
+          <h3 class="panel__title panel__title--inset">
+            Global constants
+            <span class="panel__count">{{ constants.length }}</span>
+          </h3>
+          <v-table density="compact">
+            <thead>
+              <tr>
+                <th>Value</th>
+                <th>Kind</th>
+                <th>What it is used for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="mc in constants" :key="mc.value">
+                <td class="mono cell-nowrap">{{ formatOffset(mc.value) }}</td>
+                <td>{{ CONSTANT_KIND_NAMES[mc.kind] }}</td>
+                <td class="muted">
+                  <template v-if="mc.description">{{ mc.description }}</template>
                   <em v-else>(unknown usage)</em>
                 </td>
               </tr>
@@ -300,6 +366,8 @@
           </v-table>
         </section>
       </div>
+
+      <MovesetGallery :media="moveset.movesetMedia ?? []" class="gallery-panel" />
     </div>
   </div>
 </template>
@@ -312,12 +380,28 @@ import axios from 'axios'
 import api from '@/services/api'
 import movesetHeroUnknown from '@/assets/moveset_hero_unknown.png'
 import seriesIconUnknown from '@/assets/series_icon_unknown.png'
-import { GB_WIP_URL, MODS_WIKI_URL, ItemType, AcceptanceState, ReleaseState } from '@/globals'
+import {
+  GB_WIP_URL,
+  MODS_WIKI_URL,
+  ItemType,
+  AcceptanceState,
+  ReleaseState,
+  CONSTANT_KIND_NAMES,
+  Edition,
+  EDITION_NAMES,
+} from '@/globals'
+import {
+  DEFAULT_DIONYSUS_SLOT_COUNT,
+  hasDionysusRelease,
+  hasNonDionysusRelease,
+} from '@/services/dionysus'
 import { dateOnlyStringToLocalDate } from '@/services/dateOnly'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
+import { modIdFromUrl, fetchModLastUpdate } from '@/services/gamebanana'
 import { formatRoles } from '@/services/contributionRoles'
 import StatusTag from '@/components/StatusTag.vue'
+import MovesetGallery from '@/components/MovesetGallery.vue'
 import AppButton from '@/components/AppButton.vue'
 import LikeButton from '@/components/LikeButton.vue'
 
@@ -383,17 +467,44 @@ const canEdit = computed(() => !!moveset.value?.canEdit)
 
 const singleModder = computed(() => moveset.value?.movesetModders?.length === 1)
 
-// Short article and hook lists stack in the right column, long ones get a column each
+const constants = computed(() => moveset.value?.movesetConstants ?? [])
+
+// Short article, hook, and constant lists stack in the right column, long ones get a column each
 const stackTables = computed(() => {
   const m = moveset.value
   if (!m) return false
-  return m.movesetArticles.length + m.movesetHooks.length < 10
+  return m.movesetArticles.length + m.movesetHooks.length + constants.value.length < 10
 })
+
+const dionysusSlotsText = computed(() => {
+  const count = moveset.value?.dionysusSlotCount || DEFAULT_DIONYSUS_SLOT_COUNT
+  return `${count} ${count === 1 ? 'slot' : 'slots'}, ${moveset.value?.vanillaChar?.displayName} base`
+})
+
+const articlesHaveEditions = computed(() =>
+  (moveset.value?.movesetArticles ?? []).some((ma) => ma.edition)
+)
+const hooksHaveEditions = computed(() =>
+  (moveset.value?.movesetHooks ?? []).some((mh) => mh.edition)
+)
 
 const slotsLabel = computed(() => {
   const now = new Date()
   return now.getMonth() === 3 && now.getDate() === 1 ? 'Schmeebulates' : 'Slots'
 })
+
+// Newest download on the moveset's GB page
+const gamebananaUpdatedAt = ref(null)
+const GAMEBANANA_UPDATE_STATES = [ReleaseState.Released, ReleaseState.PendingUpdate]
+
+// Only released movesets can have last update dates
+async function loadGamebananaUpdate(data) {
+  const modId = modIdFromUrl(data.modPageUrl)
+  if (!modId || !GAMEBANANA_UPDATE_STATES.includes(data.releaseState?.releaseStateId)) return
+  gamebananaUpdatedAt.value = await fetchModLastUpdate(modId)
+}
+
+const usedFunctions = computed(() => functionRows.value.filter((fn) => moveset.value?.[fn.key]))
 
 const functionRows = computed(() => [
   { key: 'hasGlobalOpff', label: 'Global OPFF', tip: 'Runs once every frame for all characters' },
@@ -487,6 +598,10 @@ const releaseDisplay = computed(() => {
     return { text: 'Deprecated', url }
   }
 
+  if (stateId === ReleaseState.Canceled) {
+    return { text: 'Canceled', url }
+  }
+
   if (stateId === ReleaseState.OpenBeta) {
     let text = 'Open Beta'
     if (hasDate) {
@@ -546,6 +661,8 @@ onMounted(async () => {
   try {
     const movesetRes = await api.get(`/movesets/${route.params.movesetId}`)
     moveset.value = movesetRes.data
+    loadGamebananaUpdate(movesetRes.data)
+    api.post(`/movesets/${movesetRes.data.movesetId}/view`).catch(() => {})
     likeCount.value = movesetRes.data.likeCount ?? 0
     userLiked.value = movesetRes.data.userLiked ?? false
   } catch {
@@ -736,6 +853,13 @@ onMounted(async () => {
   row-gap: 16px;
 }
 
+.gallery-panel {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 3;
+  margin-top: 16px;
+}
+
 /* Name slab */
 .title-container {
   position: absolute;
@@ -875,9 +999,13 @@ onMounted(async () => {
   padding-right: 180px;
 }
 
-.panel--dependencies .dependencies,
 .panel--dependencies .panel__empty {
   padding-right: 150px;
+}
+
+.dependencies__corner {
+  width: 144px;
+  height: 30px;
 }
 
 .panel__empty {
@@ -987,10 +1115,6 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.functions .status-tag {
-  cursor: default;
-}
-
 .dependencies {
   display: flex;
   flex-wrap: wrap;
@@ -1013,9 +1137,25 @@ onMounted(async () => {
     border-color var(--dur-fast) var(--ease);
 }
 
-.dependency:hover {
+.dependency__logo {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.706);
+  transition: filter var(--dur-fast) var(--ease);
+}
+
+a.dependency:hover .dependency__logo {
+  filter: brightness(0) invert(1);
+}
+
+a.dependency:hover {
   color: var(--white);
   border-color: var(--white);
+}
+
+.dependency--static {
+  cursor: default;
 }
 
 /* Tables */
@@ -1115,9 +1255,12 @@ onMounted(async () => {
   }
 
   .panel--basic .kv > dd:nth-last-child(-n + 3),
-  .panel--dependencies .dependencies,
   .panel--dependencies .panel__empty {
     padding-right: 0;
+  }
+
+  .dependencies__corner {
+    display: none;
   }
 
   .tables {
@@ -1136,5 +1279,24 @@ onMounted(async () => {
     transform: none;
     animation: none;
   }
+}
+
+.slot-tag {
+  margin-left: 8px;
+}
+
+.slots-line + .slots-line {
+  margin-top: 4px;
+}
+
+.slots-line__tag {
+  margin-right: 6px;
+}
+
+.slots-line__lock {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--tx-2);
+  vertical-align: middle;
 }
 </style>

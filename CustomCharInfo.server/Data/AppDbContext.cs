@@ -22,6 +22,12 @@ namespace CustomCharInfo.server.Data
         public DbSet<MovesetArticle> MovesetArticles { get; set; }
         public DbSet<Hook> Hooks { get; set; }
         public DbSet<MovesetHook> MovesetHooks { get; set; }
+        public DbSet<MovesetConstant> MovesetConstants { get; set; }
+        public DbSet<MovesetMedia> MovesetMedia { get; set; }
+        public DbSet<FundingSettings> FundingSettings { get; set; }
+        public DbSet<FundingMonthlyCost> FundingMonthlyCosts { get; set; }
+        public DbSet<FundingEntry> FundingEntries { get; set; }
+        public DbSet<KofiPayment> KofiPayments { get; set; }
         public DbSet<HookableStatus> HookableStatuses { get; set; }
         public DbSet<GameVersion> GameVersions { get; set; }
         public DbSet<GameVersionShift> GameVersionShifts { get; set; }
@@ -74,7 +80,10 @@ namespace CustomCharInfo.server.Data
                 .Property(mm => mm.ShowOnCard)
                 .HasDefaultValue(true);
 
-            // Roles hang off the credit, so removing a credit or its moveset removes them too.
+            modelBuilder.Entity<Moveset>()
+                .Property(m => m.IsSlottable)
+                .HasDefaultValue(true);
+
             modelBuilder.Entity<MovesetModderRole>()
                 .HasKey(r => new { r.MovesetId, r.ModderId, r.ContributionRoleId });
 
@@ -91,6 +100,30 @@ namespace CustomCharInfo.server.Data
 
             modelBuilder.Entity<MovesetHook>()
                 .HasKey(mh => new { mh.MovesetId, mh.HookId });
+
+            modelBuilder.Entity<MovesetConstant>()
+                .HasIndex(mc => new { mc.MovesetId, mc.Value })
+                .IsUnique();
+
+            modelBuilder.Entity<KofiPayment>()
+                .HasIndex(p => p.MessageId)
+                .IsUnique();
+
+            modelBuilder.Entity<FundingMonthlyCost>()
+                .HasIndex(c => c.EffectiveMonth)
+                .IsUnique();
+
+            modelBuilder.Entity<MovesetMedia>()
+                .HasOne(mm => mm.Moveset)
+                .WithMany(m => m.MovesetMedia)
+                .HasForeignKey(mm => mm.MovesetId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MovesetConstant>()
+                .HasOne(mc => mc.Moveset)
+                .WithMany(m => m.MovesetConstants)
+                .HasForeignKey(mc => mc.MovesetId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MovesetLike>()
                 .HasKey(ml => new { ml.MovesetId, ml.UserId });

@@ -51,6 +51,16 @@
         <AppButton size="sm" icon="mdi-check" class="list-editor__commit" @click="commitDraft">
           {{ editingIndex !== null ? 'Update article' : 'Add article' }}
         </AppButton>
+        <div v-if="isBothMode" class="list-editor__edition">
+          <LabeledField label="Release">
+            <v-select
+              v-model="draft.edition"
+              :items="editionOptions"
+              density="compact"
+              hide-details
+            />
+          </LabeledField>
+        </div>
       </div>
     </v-expand-transition>
 
@@ -61,6 +71,11 @@
           <strong>{{ entry.description }}</strong>
           <span class="mono muted">{{ articleName(entry.articleId) }}</span>
           <span class="faint">({{ entry.moddedName }})</span>
+          <StatusTag
+            v-if="isBothMode && entry.edition"
+            variant="neutral"
+            :label="EDITION_NAMES[entry.edition]"
+          />
           <StatusTag
             v-if="isSameCharacter(entry.articleId)"
             variant="err"
@@ -107,23 +122,34 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { moveItem } from '@/services/listUtils'
+import { DionysusMode, Edition, EDITION_NAMES } from '@/globals'
+import { editionOptions } from '@/services/dionysus'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusTag from '@/components/StatusTag.vue'
 
-// Editable list of a moveset's cloned articles: { articleId, moddedName, description }.
+// Editable list of a moveset's cloned articles: { articleId, moddedName, description, edition }.
+// The release choice shows only for a moveset with both releases.
 // The list is edited in place through v-model; the parent submits it as-is.
 // Articles of the moveset's own character cannot be picked, and existing ones are flagged.
 const props = defineProps({
   articleOptions: { type: Array, default: () => [] },
   vanillaCharInternalName: { type: String, default: '' },
+  dionysusMode: { type: Number, default: DionysusMode.NonDionysusOnly },
 })
 const articles = defineModel({ type: Array, default: () => [] })
 
-const emptyDraft = () => ({ articleId: null, moddedName: '', description: '' })
+const emptyDraft = () => ({
+  articleId: null,
+  moddedName: '',
+  description: '',
+  edition: Edition.Both,
+})
 const draft = ref(emptyDraft())
 const showForm = ref(false)
 const editingIndex = ref(null)
+
+const isBothMode = computed(() => props.dionysusMode === DionysusMode.Both)
 
 const isSameCharacter = (id) =>
   !!props.vanillaCharInternalName &&
@@ -150,11 +176,12 @@ const toggleForm = () => {
 
 const commitDraft = () => {
   if (!draft.value.articleId) return
+  const entry = { ...draft.value, edition: isBothMode.value ? draft.value.edition : Edition.Both }
   if (editingIndex.value !== null) {
-    articles.value[editingIndex.value] = { ...draft.value }
+    articles.value[editingIndex.value] = entry
     editingIndex.value = null
   } else {
-    articles.value.push({ ...draft.value })
+    articles.value.push(entry)
   }
   draft.value = emptyDraft()
   showForm.value = false
@@ -164,7 +191,11 @@ const commitDraft = () => {
 const editEntry = (i) => {
   editingIndex.value = i
   const entry = articles.value[i]
-  draft.value = { ...entry, articleId: isSameCharacter(entry.articleId) ? null : entry.articleId }
+  draft.value = {
+    ...entry,
+    edition: entry.edition ?? Edition.Both,
+    articleId: isSameCharacter(entry.articleId) ? null : entry.articleId,
+  }
   showForm.value = true
 }
 </script>
@@ -263,6 +294,11 @@ const editEntry = (i) => {
 .icon-btn--hidden {
   visibility: hidden;
   pointer-events: none;
+}
+
+.list-editor__edition {
+  grid-column: 1 / -1;
+  max-width: 260px;
 }
 
 @media (max-width: 959px) {

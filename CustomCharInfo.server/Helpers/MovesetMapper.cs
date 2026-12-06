@@ -14,8 +14,12 @@ namespace CustomCharInfo.server.Helpers
             moveset.SeriesId = dto.SeriesId;
             moveset.SlottedId = dto.SlottedId;
             moveset.ReplacementId = dto.ReplacementId;
-            moveset.SlotsStart = dto.SlotsStart ?? 0;
-            moveset.SlotsEnd = dto.SlotsEnd ?? 0;
+            var dionysusOnly = dto.DionysusMode == DionysusModes.DionysusOnly;
+            moveset.SlotsStart = dionysusOnly ? null : dto.SlotsStart ?? 0;
+            moveset.SlotsEnd = dionysusOnly ? null : dto.SlotsEnd ?? 0;
+            moveset.IsSlottable = dto.IsSlottable ?? true;
+            moveset.DionysusMode = dto.DionysusMode ?? DionysusModes.NonDionysusOnly;
+            moveset.DionysusSlotCount = dto.DionysusSlotCount;
             moveset.ReleaseStateId = dto.ReleaseStateId;
             moveset.HasGlobalOpff = dto.HasGlobalOpff;
             moveset.HasCharacterOpff = dto.HasCharacterOpff;

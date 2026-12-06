@@ -325,6 +325,22 @@ describe('nroRowsWithPlaceholders', () => {
     expect(registrableRows(matched).map((r) => r.key)).toEqual(['1:1'])
     expect(summarizeStatuses(matched)).toMatchObject({ unseen: 1, manual: 1 })
   })
+
+  it('flags the stand-in row only when its release is newer than the last registration', () => {
+    const dated = nroRowsWithPlaceholders(rows).map((r) => ({
+      ...r,
+      releaseDate: '2026-06-10T00:00:00Z',
+    }))
+    const statusAt = (newestVersionAt) => applyMatches(dated, [], newestVersionAt)[1].status
+
+    expect(statusAt('2026-06-01T00:00:00Z')).toBe(RowStatus.Manual)
+    expect(statusAt('2026-06-20T00:00:00Z')).toBe(RowStatus.ManualOld)
+    expect(statusAt(null)).toBe(RowStatus.Manual)
+    expect(summarizeStatuses(applyMatches(dated, [], '2026-06-20T00:00:00Z'))).toMatchObject({
+      manual: 0,
+      manualOld: 1,
+    })
+  })
 })
 
 describe('applyMatches and friends', () => {
@@ -384,6 +400,7 @@ describe('applyMatches and friends', () => {
       noDigest: 1,
       archive: 1,
       manual: 0,
+      manualOld: 0,
     })
   })
 })

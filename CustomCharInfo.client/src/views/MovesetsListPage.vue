@@ -16,13 +16,9 @@
       </SubNav>
     </template>
 
-    <p class="table-hint">
-      Every moveset with its slots, release state, functions, articles, and hooks. Scroll sideways
-      for the full width; the character column stays put.
-    </p>
-
     <!-- Each column group has its toggle and, while shown, its filter. Both pairs sit on the right -->
     <div class="table-toolbar">
+      <p class="table-hint">Scroll sideways for more columns, or download as a CSV.</p>
       <div class="table-toolbar__group">
         <AppButton
           size="sm"
@@ -141,6 +137,7 @@ import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
 import { formatOffset } from '@/services/offsets'
+import { dionysusSummary, costumeCountText } from '@/services/dionysus'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -181,6 +178,7 @@ const slotReplacementText = (item) =>
     : `${item.slottedId} / ${item.replacementId}`
 
 const boolKeys = [
+  'isSlottable',
   'hasGlobalOpff',
   'hasCharacterOpff',
   'hasAgentInit',
@@ -194,6 +192,7 @@ const RELEASE_TONES = {
   [RELEASE_STATE_NAMES[ReleaseState.PendingUpdate]]: 'warn',
   [RELEASE_STATE_NAMES[ReleaseState.OpenBeta]]: 'info',
   [RELEASE_STATE_NAMES[ReleaseState.Deprecated]]: 'err',
+  [RELEASE_STATE_NAMES[ReleaseState.Canceled]]: 'err',
 }
 const releaseTone = (name) => RELEASE_TONES[name] ?? 'neutral'
 
@@ -229,6 +228,9 @@ const baseHeaders = [
     headerProps: { class: 'core-col' },
     cellProps: { class: 'core-col' },
   },
+  { title: 'Costumes', key: 'costumes' },
+  { title: 'Slottable', key: 'isSlottable' },
+  { title: 'Dionysus', key: 'dionysus' },
   { title: 'Release', key: 'releaseState' },
   { title: 'Global OPFF', key: 'hasGlobalOpff' },
   { title: 'Char OPFF', key: 'hasCharacterOpff' },
@@ -237,17 +239,19 @@ const baseHeaders = [
   { title: 'on_line end', key: 'hasGlobalOnLineEnd' },
 ]
 
+const compareText = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })
+
 // Gather unique articles and hooks
 const articleKeys = computed(() => {
   const set = new Set()
   movesets.value.forEach((m) => m.articles.forEach((a) => set.add(a.original)))
-  return [...set].sort()
+  return [...set].sort(compareText)
 })
 
 const hookKeys = computed(() => {
   const set = new Set()
   movesets.value.forEach((m) => m.hooks.forEach((h) => set.add(h.offset)))
-  return [...set].sort()
+  return [...set].sort(compareText)
 })
 
 const visibleArticleKeys = computed(() => {
@@ -307,6 +311,9 @@ const headers = computed(() => [
 const normalizedMovesets = computed(() =>
   movesets.value.map((m) => {
     const row = { ...m }
+
+    row.dionysus = dionysusSummary(m.dionysusMode)
+    row.costumes = costumeCountText(m.dionysusMode, m.slotsRange, m.dionysusSlotCount)
 
     row.slotReplacementId =
       m.slottedId === m.replacementId ? String(m.slottedId) : `${m.slottedId}-${m.replacementId}`
@@ -383,7 +390,7 @@ function downloadCSV() {
 
 <style scoped>
 .table-hint {
-  margin: 0 0 14px;
+  margin: 0 auto 0 0;
   color: var(--tx-3);
   font-size: 13px;
 }
@@ -391,6 +398,7 @@ function downloadCSV() {
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px 24px;
   margin-bottom: 14px;

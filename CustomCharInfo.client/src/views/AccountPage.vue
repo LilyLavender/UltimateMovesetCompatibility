@@ -24,8 +24,8 @@
         large
       />
       <blockquote class="community-note">
-        <strong>A reminder:</strong> someone's contributions to this community, no matter how
-        celebrated, don't reflect their value as a person. Please treat people accordingly.
+        <strong>A reminder:</strong> someone's capabilities &amp; contributions do not reflect their worth.
+        Please treat people with respect.
       </blockquote>
     </div>
 

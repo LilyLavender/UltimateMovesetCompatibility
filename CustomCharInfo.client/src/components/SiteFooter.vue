@@ -1,5 +1,6 @@
 <template>
   <footer class="site-footer">
+    <FundingStrip />
     <nav class="site-footer__links" aria-label="Site">
       <router-link v-for="link in footerLinks" :key="link.label" :to="link.to">
         {{ link.label }}
@@ -20,6 +21,7 @@
 
 <script setup>
 import { footerLinks } from '@/navigation'
+import FundingStrip from '@/components/FundingStrip.vue'
 </script>
 
 <style scoped>

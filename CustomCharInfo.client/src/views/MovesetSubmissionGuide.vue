@@ -16,6 +16,12 @@
         to prevent projects that are nothing more than concepts from flooding the site.
       </p>
 
+      <h2>Dionysus releases</h2>
+      <p>
+        Movesets with separate Dionysus and non-Dionysus releases should not be separate movesets.
+        Choose "Has both releases" on the form, then mark any articles or hooks exclusive to either version.
+      </p>
+
       <p class="prose-closing">
         If you intend to submit a moveset and do not know whether or not it will be allowed, please
         message Lily for clarification. At the end of the day, what's on UMC is a choice of moveset

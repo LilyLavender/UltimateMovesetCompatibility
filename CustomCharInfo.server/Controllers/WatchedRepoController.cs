@@ -62,6 +62,7 @@ namespace CustomCharInfo.server.Controllers
                 LastReleaseTag = watched.LastReleaseTag,
                 LastReleaseUrl = watched.LastReleaseUrl,
                 AttributedPluginCount = attributed.Count,
+                NewestVersionAt = newestVersionAt,
                 Status = ResolveStatus(watched, attributed.Count, newestVersionAt)
             };
         }

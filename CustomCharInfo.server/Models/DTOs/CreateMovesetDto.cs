@@ -16,6 +16,9 @@ namespace CustomCharInfo.server.Models.DTOs
         public string ReplacementId { get; set; }
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
+        public bool? IsSlottable { get; set; }
+        public int? DionysusMode { get; set; }
+        public int? DionysusSlotCount { get; set; }
         [Required]
         public int ReleaseStateId { get; set; }
         public bool? HasGlobalOpff { get; set; }
@@ -42,6 +45,10 @@ namespace CustomCharInfo.server.Models.DTOs
         public List<int>? DependencyIds { get; set; }
         public List<MovesetEditorDto>? Editors { get; set; }
         public List<MovesetHookDto>? Hooks { get; set; }
+
+        public List<MovesetConstantDto>? Constants { get; set; }
+
+        public List<MovesetMediaDto>? Gallery { get; set; }
         public List<MovesetArticleDto>? Articles { get; set; }
         public string? Notes { get; set; }
     }

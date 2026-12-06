@@ -1,7 +1,9 @@
 using CustomCharInfo.server.Controllers;
 using CustomCharInfo.server.Models;
+using CustomCharInfo.server.Models.DTOs;
 using CustomCharInfo.server.Tests.TestHelpers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace CustomCharInfo.server.Tests.Controllers
@@ -37,6 +39,142 @@ namespace CustomCharInfo.server.Tests.Controllers
                 n /= 26;
             } while (n > 0);
             return "slot" + suffix;
+        }
+
+        private static (List<Dictionary<string, object?>> movesets, object notFound) ReadBatch(IActionResult result)
+        {
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var movesets = ((System.Collections.IEnumerable)Prop<object>(ok.Value!, "Movesets")!)
+                .Cast<Dictionary<string, object?>>().ToList();
+            return (movesets, Prop<object>(ok.Value!, "NotFound")!);
+        }
+
+        [Fact]
+        public async Task Batch_FindsByIdSlottedIdAndGamebananaId_AndListsTheMisses()
+        {
+            AddMoveset(1, "One");
+            var two = AddMoveset(2, "Two");
+            AddMoveset(3, "Three", modPageUrl: "https://gamebanana.com/mods/555");
+            AddMoveset(4, "Four", modPageUrl: "https://gamebanana.com/mods/5556");
+
+            var result = await CreateController().GetMovesetsBatch(new MovesetBatchDto
+            {
+                Ids = new() { 1, 99 },
+                SlottedIds = new() { two.SlottedId.ToUpper(), "nope" },
+                GamebananaIds = new() { 555, 777 }
+            });
+
+            var (movesets, notFound) = ReadBatch(result);
+            Assert.Equal(new[] { 1, 2, 3 }, movesets.Select(m => (int)m["movesetId"]!).OrderBy(id => id));
+            Assert.Equal(two.SlottedId, movesets.Single(m => (int)m["movesetId"]! == 2)["slottedId"]);
+            Assert.NotNull(movesets[0]["hooks"]);
+            Assert.NotNull(movesets[0]["dependencies"]);
+            Assert.Equal(new[] { 99 }, Prop<List<int>>(notFound, "Ids"));
+            Assert.Equal(new[] { "nope" }, Prop<List<string>>(notFound, "SlottedIds"));
+            Assert.Equal(new[] { 777 }, Prop<List<int>>(notFound, "GamebananaIds"));
+        }
+
+        [Fact]
+        public async Task Batch_PrivateMoveset_RedactedByIdAndNotFoundBySlottedId()
+        {
+            var secret = AddMoveset(1, "Secret", isPrivate: true);
+            var controller = CreateController();
+
+            var (byId, _) = ReadBatch(await controller.GetMovesetsBatch(new MovesetBatchDto { Ids = new() { 1 } }));
+            var row = Assert.Single(byId);
+            Assert.Equal("???", row["moddedCharName"]);
+            Assert.Equal("???", row["slottedId"]);
+            Assert.Null(row["hooks"]);
+            Assert.Null(row["articles"]);
+
+            var (bySlotted, notFound) = ReadBatch(await controller.GetMovesetsBatch(
+                new MovesetBatchDto { SlottedIds = new() { secret.SlottedId } }));
+            Assert.Empty(bySlotted);
+            Assert.Equal(new[] { secret.SlottedId }, Prop<List<string>>(notFound, "SlottedIds"));
+        }
+
+        [Fact]
+        public async Task Batch_NoKeysOrTooMany_ReturnsBadRequest()
+        {
+            var controller = CreateController();
+
+            Assert.IsType<BadRequestObjectResult>(await controller.GetMovesetsBatch(new MovesetBatchDto()));
+            Assert.IsType<BadRequestObjectResult>(await controller.GetMovesetsBatch(
+                new MovesetBatchDto { Ids = Enumerable.Range(1, 101).ToList() }));
+        }
+
+        [Fact]
+        public async Task RecordView_CountsByIdOrSlottedId_AndStampsTheTime()
+        {
+            var moveset = AddMoveset(1, "One");
+            var controller = CreateController();
+
+            Assert.IsType<NoContentResult>(await controller.RecordView("1"));
+            Assert.IsType<NoContentResult>(await controller.RecordView(moveset.SlottedId.ToUpper()));
+            Assert.IsType<NotFoundResult>(await controller.RecordView("nope"));
+
+            var saved = _db.Context.Movesets.AsNoTracking().Single();
+            Assert.Equal(2, saved.ViewCount);
+            Assert.NotNull(saved.LastViewedAt);
+        }
+
+        [Fact]
+        public async Task GetViewCounts_AdminOnly_MostViewedFirst()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            SeedData.AddUser(_db.Context, "modder-1", userTypeId: UserTypes.Modder);
+            AddMoveset(1, "One");
+            AddMoveset(2, "Two").ViewCount = 7;
+            _db.Context.SaveChanges();
+
+            Assert.IsType<ForbidResult>(await CreateController("modder-1").GetViewCounts());
+
+            var ok = Assert.IsType<OkObjectResult>(await CreateController("admin-1").GetViewCounts());
+            var first = ((System.Collections.IEnumerable)ok.Value!).Cast<object>().First();
+            Assert.Equal("Two", Prop<string>(first, "Name"));
+            Assert.Equal(7, Prop<int>(first, "ViewCount"));
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_NonAdmin_ReturnsForbid()
+        {
+            SeedData.AddUser(_db.Context, "modder-1", userTypeId: UserTypes.Modder);
+            AddMoveset(1, "One");
+
+            var result = await CreateController("modder-1").SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1 } });
+
+            Assert.IsType<ForbidResult>(result);
+            Assert.Null(_db.Context.Movesets.Single().UpcomingSortOrder);
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_NumbersListedMovesets_AndClearsTheRest()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            AddMoveset(1, "One");
+            AddMoveset(2, "Two");
+            AddMoveset(3, "Three").UpcomingSortOrder = 1;
+            _db.Context.SaveChanges();
+            var controller = CreateController("admin-1");
+
+            var result = await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 2, 1 } });
+
+            Assert.IsType<OkObjectResult>(result);
+            Assert.Equal(1, _db.Context.Movesets.Find(2)!.UpcomingSortOrder);
+            Assert.Equal(2, _db.Context.Movesets.Find(1)!.UpcomingSortOrder);
+            Assert.Null(_db.Context.Movesets.Find(3)!.UpcomingSortOrder);
+        }
+
+        [Fact]
+        public async Task SetUpcomingOrder_UnknownOrDuplicateMoveset_ChangesNothing()
+        {
+            SeedData.AddUser(_db.Context, "admin-1", userTypeId: UserTypes.Admin);
+            AddMoveset(1, "One");
+            var controller = CreateController("admin-1");
+
+            Assert.IsType<NotFoundObjectResult>(await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1, 99 } }));
+            Assert.IsType<BadRequestObjectResult>(await controller.SetUpcomingOrder(new SetUpcomingOrderDto { MovesetIds = { 1, 1 } }));
+            Assert.Null(_db.Context.Movesets.Find(1)!.UpcomingSortOrder);
         }
 
         private Moveset AddMoveset(int id, string name, int releaseStateId = 1, bool isPrivate = false, bool? adminPick = null, DateOnly? releaseDate = null, string? modPageUrl = null)

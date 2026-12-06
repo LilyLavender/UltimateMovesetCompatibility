@@ -65,6 +65,7 @@ namespace CustomCharInfo.server.Controllers
                     m.GamebananaId,
                     m.PfpUrl,
                     IsAdmin = m.User != null && m.User.UserTypeId >= UserTypes.Admin,
+                    m.IsSupporter,
                     MovesetCount = m.MovesetModders.Count(mm =>
                         mm.Moveset.PrivateMoveset != true &&
                         !AcceptanceStates.Blocked.Contains(
@@ -121,6 +122,7 @@ namespace CustomCharInfo.server.Controllers
                     x.Modder.TwitterUsername,
                     x.Modder.BlueskyHandle,
                     x.Modder.GithubUsername,
+                    x.Modder.IsSupporter,
                     Problematic = x.Modder.User != null && x.Modder.User.Problematic == true
                 })
                 .ToListAsync();
@@ -170,6 +172,7 @@ namespace CustomCharInfo.server.Controllers
                     x.Modder.TwitterUsername,
                     x.Modder.BlueskyHandle,
                     x.Modder.GithubUsername,
+                    x.Modder.IsSupporter,
                     Problematic = x.Modder.User != null && x.Modder.User.Problematic == true
                 })
                 .FirstOrDefaultAsync();

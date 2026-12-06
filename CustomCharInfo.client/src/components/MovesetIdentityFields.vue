@@ -44,8 +44,35 @@
     </v-select>
   </LabeledField>
 
+  <!-- Dionysus -->
+  <LabeledField
+    label="Dionysus"
+    required
+    hint="With Dionysus a moveset is its own fighter and does not overwrite vanilla slots."
+  >
+    <v-select v-model="dionysusMode" :items="dionysusModeOptions" />
+  </LabeledField>
+  <LabeledField
+    v-if="showDionysusCount"
+    :label="showSlots ? 'Number of costumes (Dionysus)' : 'Number of costumes'"
+    required
+    hint="Costumes of the Dionysus release, from 1 to 256."
+  >
+    <v-text-field
+      :model-value="dionysusSlotCount"
+      class="mono-input"
+      inputmode="numeric"
+      @update:model-value="setDionysusSlotCount"
+    />
+  </LabeledField>
+
   <!-- Slots -->
-  <LabeledField label="Slots" required hint="Costume slots the moveset occupies, from 8 to 255.">
+  <LabeledField
+    v-if="showSlots"
+    label="Slots"
+    required
+    hint="Costume slots the moveset occupies, from 8 to 255."
+  >
     <div class="slot-range">
       <v-text-field
         :model-value="slotsStart"
@@ -68,6 +95,9 @@
       />
     </div>
   </LabeledField>
+  <div v-if="showSlots" class="check-item span-3">
+    <v-checkbox v-model="isSlottable" label="Slottable" hide-details />
+  </div>
 
   <!-- Slot alignment warning -->
   <v-dialog v-bind="dialogProps" v-model="slotWarningDialog" max-width="480">
@@ -90,14 +120,21 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { DionysusMode } from '@/globals'
 import { formatSlot } from '@/services/slots'
+import {
+  DEFAULT_DIONYSUS_SLOT_COUNT,
+  dionysusModeOptions,
+  hasDionysusRelease,
+  hasNonDionysusRelease,
+} from '@/services/dionysus'
 import { useDialogProps } from '@/composables/useDialogProps'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 const dialogProps = useDialogProps()
 
-// The identity block of the moveset form: internal IDs, vanilla character, and costume slot range.
+// The identity block of the moveset form: internal IDs, vanilla character, Dionysus release, and costume slot range.
 // Renders as a fragment of fields so the parent's form grid keeps its layout.
 defineProps({
   vanillaChars: { type: Array, default: () => [] },
@@ -111,6 +148,30 @@ const vanillaCharInternalName = defineModel('vanillaCharInternalName', {
 })
 const slotsStart = defineModel('slotsStart', { type: [Number, String], default: null })
 const slotsEnd = defineModel('slotsEnd', { type: [Number, String], default: null })
+const isSlottable = defineModel('isSlottable', { type: Boolean, default: true })
+const dionysusMode = defineModel('dionysusMode', {
+  type: Number,
+  default: DionysusMode.NonDionysusOnly,
+})
+const dionysusSlotCount = defineModel('dionysusSlotCount', {
+  type: [Number, String],
+  default: null,
+})
+
+const showSlots = computed(() => hasNonDionysusRelease(dionysusMode.value))
+const showDionysusCount = computed(() => hasDionysusRelease(dionysusMode.value))
+
+// Each release keeps only its own fields.
+// No slots without a non-Dionysus release, no costume count without a Dionysus one.
+watch(dionysusMode, (mode) => {
+  if (!hasNonDionysusRelease(mode)) {
+    slotsStart.value = null
+    slotsEnd.value = null
+    isSlottable.value = true
+  }
+  if (!hasDionysusRelease(mode)) dionysusSlotCount.value = null
+  else if (!dionysusSlotCount.value) dionysusSlotCount.value = DEFAULT_DIONYSUS_SLOT_COUNT
+})
 
 const stockIconUrl = (internalName) =>
   `/UltimateMovesetCompatibility/vanilla-stock-icons/chara_2_${internalName}.png`
@@ -131,6 +192,10 @@ watch(slottedId, (val) => {
 
 // defineModel refs only update once the parent re-renders, so handlers must use the event's value, not the ref.
 const digitsOnly = (value) => (value == null ? value : String(value).replace(/\D+/g, ''))
+
+const setDionysusSlotCount = (value) => {
+  dionysusSlotCount.value = digitsOnly(value)
+}
 
 // Slot ranges are normally 8-aligned (c08-c15, c120-c127); anything else is probably a typo, so warn once per range.
 const slotWarningDialog = ref(false)

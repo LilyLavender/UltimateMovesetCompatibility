@@ -257,6 +257,7 @@ namespace CustomCharInfo.server.Controllers
 
                     x.Moveset.ReleaseDate,
                     x.Moveset.AdminPick,
+                    x.Moveset.UpcomingSortOrder,
                     x.Moveset.PrivateMoveset,
                     x.Moveset.IsJokeMoveset,
 
@@ -285,6 +286,9 @@ namespace CustomCharInfo.server.Controllers
                         : x.Moveset.MovesetHooks.Select(mh => mh.HookId).ToList(),
                     HasSourceCode = x.Moveset.SourceCode != null && x.Moveset.SourceCode != "",
                     HasModsWikiLink = x.Moveset.ModsWikiLink != null && x.Moveset.ModsWikiLink != "",
+                    IsSlottable = x.Moveset.IsSlottable,
+                    x.Moveset.DionysusMode,
+                    x.Moveset.DionysusSlotCount,
                 })
                 .ToListAsync();
 

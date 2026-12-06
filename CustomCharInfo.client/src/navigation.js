@@ -34,16 +34,17 @@ export const headerItems = [
 
 export const menus = {
   movesets: [
-    { label: 'All movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
+    { label: 'Movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
     { label: 'Moveset table', to: { name: 'MovesetsList' }, icon: 'mdi-table' },
     { label: 'Slot grid', to: { name: 'SlotGrid' }, icon: 'mdi-grid' },
     {
-      label: 'Compatibility check',
+      label: 'Compatibility',
       to: { name: 'CompatibilityCheck' },
       icon: 'mdi-swap-horizontal',
     },
     { label: 'Plugin lookup', to: { name: 'PluginLookup' }, icon: 'mdi-file-search' },
     { label: 'Hooks', to: { name: 'Hooks' }, icon: 'mdi-hook' },
+    { label: 'Constants', to: { name: 'Constants' }, icon: 'mdi-pound' },
     { divider: true, show: isModder },
     { label: 'Submit a moveset', to: { name: 'AddMoveset' }, icon: 'mdi-plus', show: isModder },
   ],
@@ -86,16 +87,17 @@ export const menus = {
 export const subnavs = {
   movesets: {
     items: [
-      { label: 'All movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
+      { label: 'Movesets', to: { name: 'Movesets' }, icon: 'mdi-view-list' },
       { label: 'Table', to: { name: 'MovesetsList' }, icon: 'mdi-table' },
       { label: 'Slot grid', to: { name: 'SlotGrid' }, icon: 'mdi-grid' },
       {
-        label: 'Compatibility check',
+        label: 'Compatibility',
         to: { name: 'CompatibilityCheck' },
         icon: 'mdi-swap-horizontal',
       },
       { label: 'Plugin lookup', to: { name: 'PluginLookup' }, icon: 'mdi-file-search' },
       { label: 'Hooks', to: { name: 'Hooks' }, icon: 'mdi-hook' },
+      { label: 'Constants', to: { name: 'Constants' }, icon: 'mdi-pound' },
     ],
     // `on` limits an action to those pages of the hub. Without it the action shows on every page.
     actions: [
@@ -174,8 +176,19 @@ export const adminTiles = [
         label: 'Hidden content',
         to: { name: 'HiddenContent' },
         icon: 'mdi-eye-off',
-        description: 'Everything blocked from public listings.',
+        description: 'Everything blocked from public view.',
       },
+      {
+        label: 'Compatibility votes',
+        to: { name: 'CompatibilityVotes' },
+        icon: 'mdi-vote',
+        description: 'View and manage user-submitted compatibility votes.',
+      },
+    ],
+  },
+  {
+    group: 'Home page',
+    items: [
       {
         label: 'Admin picks',
         to: { name: 'AdminPicks' },
@@ -183,21 +196,16 @@ export const adminTiles = [
         description: 'Choose the featured movesets on the home page.',
       },
       {
-        label: 'Delete movesets',
-        to: { name: 'MovesetDeleteManager' },
-        icon: 'mdi-delete-sweep',
-        description: 'Remove a moveset and its images for good.',
+        label: 'Gallery picks',
+        to: { name: 'MediaPicks' },
+        icon: 'mdi-image-multiple',
+        description: 'Gallery items shown on the home page.',
       },
-    ],
-  },
-  {
-    group: 'Content',
-    items: [
       {
-        label: 'Add blog post',
-        to: { name: 'AddBlogPost' },
-        icon: 'mdi-post',
-        description: 'Write and publish a post.',
+        label: 'Upcoming order',
+        to: { name: 'UpcomingOrder' },
+        icon: 'mdi-sort-calendar-ascending',
+        description: 'Order the upcoming releases on the home page.',
       },
       {
         label: 'Banner images',
@@ -205,17 +213,16 @@ export const adminTiles = [
         icon: 'mdi-image-multiple',
         description: 'Manage the home page hero collage.',
       },
+    ],
+  },
+  {
+    group: 'Plugins',
+    items: [
       {
-        label: 'Game versions',
-        to: { name: 'GameVersions' },
-        icon: 'mdi-update',
-        description: 'Add a game version and shift hook offsets.',
-      },
-      {
-        label: 'All plugins',
+        label: 'Plugins',
         to: { name: 'AllPlugins' },
         icon: 'mdi-puzzle',
-        description: 'Every registered plugin and its hashes.',
+        description: 'View and manage registered plugins.',
       },
       {
         label: 'Repo releases',
@@ -226,13 +233,13 @@ export const adminTiles = [
     ],
   },
   {
-    group: 'Users and maintenance',
+    group: 'Users',
     items: [
       {
-        label: 'All users',
+        label: 'Users',
         to: { name: 'UserList' },
         icon: 'mdi-account-group',
-        description: 'Roles, modder links, and sign-in history.',
+        description: 'Roles, modder links, and log-in history.',
       },
       {
         label: 'Reset passwords',
@@ -241,16 +248,52 @@ export const adminTiles = [
         description: 'Generate a reset link for a user.',
       },
       {
+        label: 'Notification simulator',
+        to: { name: 'NotificationSimulator' },
+        icon: 'mdi-bell-cog',
+        description: 'Preview the notifications a user would see.',
+      },
+    ],
+  },
+  {
+    group: 'Misc',
+    items: [
+      {
+        label: 'Game versions',
+        to: { name: 'GameVersions' },
+        icon: 'mdi-update',
+        description: 'Add a game version and shift hook offsets.',
+      },
+      {
+        label: 'Funding',
+        to: { name: 'FundingAdmin' },
+        icon: 'mdi-cash-multiple',
+        description: 'Manage Ko-Fi integration & goals.',
+        badge: 'pendingKofi',
+      },
+      {
+        label: 'Add blog post',
+        to: { name: 'AddBlogPost' },
+        icon: 'mdi-post',
+        description: 'Write and publish blog posts.',
+      },
+      {
+        label: 'Moveset views',
+        to: { name: 'MovesetViews' },
+        icon: 'mdi-eye',
+        description: 'Movesets ranked by page views.',
+      },
+      {
         label: 'Image garbage collector',
         to: { name: 'ImageGarbageCollector' },
         icon: 'mdi-image-remove',
         description: 'Find and delete unreferenced images.',
       },
       {
-        label: 'Notification simulator',
-        to: { name: 'NotificationSimulator' },
-        icon: 'mdi-bell-cog',
-        description: 'Preview the badges a user would see.',
+        label: 'Delete movesets',
+        to: { name: 'MovesetDeleteManager' },
+        icon: 'mdi-delete-sweep',
+        description: 'Remove a moveset.',
       },
     ],
   },
@@ -258,6 +301,7 @@ export const adminTiles = [
 
 export const footerLinks = [
   { label: 'About UMC', to: { name: 'AboutPage' } },
+  { label: 'Support UMC', to: { name: 'Support' } },
   { label: 'Photo submissions', to: { name: 'PhotoSubmissions' } },
   { label: 'Privacy policy', to: { name: 'PrivacyPolicyPage' } },
   { label: 'API', to: { name: 'ApiPage' } },
@@ -268,6 +312,7 @@ export const contextualRoutes = [
   'OpenSource',
   'MovesetSubmissionGuide',
   'ModderCreditGuide',
+  'ConstantsGuide',
   'ImageHostingPage',
   'MovesetDetail',
   'EditMoveset',
@@ -292,6 +337,7 @@ export const sections = {
     'PluginLookup',
     'AddPlugin',
     'Hooks',
+    'Constants',
     'AddHook',
     'EditHook',
     'MovesetDetail',

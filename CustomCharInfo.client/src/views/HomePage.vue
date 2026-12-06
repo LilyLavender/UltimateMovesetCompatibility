@@ -27,6 +27,10 @@
     <SkeletonList v-if="loading" :count="RELEASE_LIMIT" :max-rows="RELEASE_ROWS" />
     <MovesetList v-else class="reveal" :movesets="upcomingReleases" :max-rows="RELEASE_ROWS" />
 
+    <HomeGalleryPicks />
+
+    <FundingBand />
+
     <template v-if="latestBlogPost">
       <SectionHeading title="Latest from the blog" :to="{ name: 'Blog' }" link-label="View blog" />
       <BlogPost :post="latestBlogPost" />
@@ -49,6 +53,7 @@ import { useHead } from '@unhead/vue'
 import api from '@/services/api'
 import { ReleaseState } from '@/globals'
 import { localDateToDateOnlyString, compareDateOnlyStrings } from '@/services/dateOnly'
+import { upcomingCandidates, orderUpcoming } from '@/services/upcoming'
 
 import ScrollingHero from '@/components/ScrollingHero.vue'
 import PageShell from '@/components/PageShell.vue'
@@ -56,6 +61,8 @@ import SectionHeading from '@/components/SectionHeading.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
 import MovesetList from '@/components/MovesetList.vue'
 import BlogPost from '@/components/BlogPost.vue'
+import HomeGalleryPicks from '@/components/HomeGalleryPicks.vue'
+import FundingBand from '@/components/FundingBand.vue'
 
 useHead({
   title: 'Ultimate Moveset Compatibility',
@@ -96,26 +103,10 @@ const recentReleases = computed(() => {
     .slice(0, RELEASE_LIMIT)
 })
 
+// Admin-placed movesets first, then the rest by date
 const upcomingReleases = computed(() => {
   const todayStr = localDateToDateOnlyString(new Date())
-
-  const withDate = adminPicks.value
-    .filter((m) => m.releaseDate && compareDateOnlyStrings(m.releaseDate, todayStr) > 0)
-    .sort(
-      (a, b) =>
-        compareDateOnlyStrings(a.releaseDate, b.releaseDate) ||
-        (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
-        a.moddedCharName.localeCompare(b.moddedCharName)
-    )
-
-  const noDate = adminPicks.value
-    .filter((m) => !m.releaseDate)
-    .sort(
-      (a, b) =>
-        (b.likeCount ?? 0) - (a.likeCount ?? 0) || a.moddedCharName.localeCompare(b.moddedCharName)
-    )
-
-  return [...withDate, ...noDate].slice(0, RELEASE_LIMIT)
+  return orderUpcoming(upcomingCandidates(adminPicks.value, todayStr)).slice(0, RELEASE_LIMIT)
 })
 
 const betaMovesets = computed(() =>

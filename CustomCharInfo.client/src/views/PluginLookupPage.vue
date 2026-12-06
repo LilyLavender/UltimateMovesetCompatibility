@@ -5,11 +5,10 @@
     </template>
 
     <p class="lookup-intro">
-      Not sure what a <code>.nro</code> is or whether it's up to date? Upload the file below to hash
-      it entirely in the browser and check it against UMC's database. You can also drop several
-      files or your whole <code>plugins</code> folder to check everything at once. Have a plugin
-      that is not in the database yet? Go to the
-      <router-link to="/plugins/add">submission page</router-link>.
+      Not sure what a <code>.nro</code> is or whether it's up to date?
+      Upload the file below to hash it in the browser and check against UMC's database.
+      You can also drop several files or your whole <code>plugins</code> folder to check everything at once.
+      Have a plugin that's not recognized? Go to the <router-link to="/plugins/add">submission page</router-link> to add it.
     </p>
 
     <div class="picker-row">

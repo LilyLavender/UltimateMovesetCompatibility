@@ -24,6 +24,10 @@ namespace CustomCharInfo.server.Controllers
             if (creditError != null)
                 return BadRequest(creditError);
 
+            var dionysusError = MovesetDionysus.Normalize(dto);
+            if (dionysusError != null)
+                return BadRequest(dionysusError);
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -33,8 +37,19 @@ namespace CustomCharInfo.server.Controllers
             if (slottedIdTaken)
                 return Conflict("A moveset with this SlottedId already exists.");
 
+            var constants = MovesetConstants.Build(dto.Constants, out var constantError);
+            if (constants == null)
+                return BadRequest(constantError);
+
+            var gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+            if (gallery == null)
+                return BadRequest(galleryError);
+            foreach (var item in gallery) item.CreatedAt = DateTime.UtcNow;
+
             var moveset = new Moveset
             {
+                MovesetMedia = gallery,
+                MovesetConstants = constants,
                 MovesetModders = MovesetCredits.ToEntities(credits),
                 MovesetEditors = BuildEditors(dto, credits),
                 MovesetDependencies = dto.DependencyIds?.Select(id => new MovesetDependency { DependencyId = id }).ToList() ?? new List<MovesetDependency>(),
@@ -42,6 +57,8 @@ namespace CustomCharInfo.server.Controllers
                 {
                     HookId = h.HookId,
                     Description = h.Description,
+                    Edition = h.Edition,
+                    SlotHookUnderDionysus = h.SlotHookUnderDionysus,
                     SortOrder = i
                 }).ToList() ?? new List<MovesetHook>(),
                 MovesetArticles = dto.Articles?.Select((a, i) => new MovesetArticle
@@ -49,6 +66,7 @@ namespace CustomCharInfo.server.Controllers
                     ArticleId = a.ArticleId,
                     ModdedName = a.ModdedName,
                     Description = a.Description,
+                    Edition = a.Edition,
                     SortOrder = i
                 }).ToList() ?? new List<MovesetArticle>()
             };
@@ -99,12 +117,23 @@ namespace CustomCharInfo.server.Controllers
             var moveset = await _context.Movesets
                 .Include(m => m.MovesetModders)
                 .Include(m => m.MovesetEditors)
+                .Include(m => m.MovesetMedia)
                 .FirstOrDefaultAsync(m => m.MovesetId == id);
             if (moveset == null)
                 return NotFound();
 
             if (!user.IsAdmin() && !MovesetAccess.CanEdit(moveset, user.ModderId))
                 return Forbid();
+
+            if (dto.Gallery != null)
+            {
+                var gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+                if (gallery == null)
+                    return BadRequest(galleryError);
+                if (moveset.MovesetMedia.Any(m => gallery.All(g => g.Url != m.Url)))
+                    return Conflict("This request can add gallery items but not remove them; use the full update endpoint.");
+                MovesetGallery.Sync(moveset, gallery, DateTime.UtcNow);
+            }
 
             if (dto.ThumbhImageUrl != null)
             {
@@ -150,6 +179,35 @@ namespace CustomCharInfo.server.Controllers
             });
         }
 
+        // Sets order of Home page's Upcoming releases
+        [Authorize]
+        [HttpPost("set-upcoming-order")]
+        public async Task<IActionResult> SetUpcomingOrder([FromBody] SetUpcomingOrderDto dto)
+        {
+            var user = await _userManager.GetRequesterAsync(_context, User);
+            if (!user.IsAdmin())
+                return Forbid();
+
+            var ids = dto?.MovesetIds ?? new List<int>();
+            if (ids.Distinct().Count() != ids.Count)
+                return BadRequest("Duplicate movesets in request.");
+
+            var movesets = await _context.Movesets
+                .Where(m => m.UpcomingSortOrder != null || ids.Contains(m.MovesetId))
+                .ToListAsync();
+            if (ids.Any(id => movesets.All(m => m.MovesetId != id)))
+                return NotFound("One or more movesets do not exist.");
+
+            foreach (var moveset in movesets)
+            {
+                var index = ids.IndexOf(moveset.MovesetId);
+                moveset.UpcomingSortOrder = index < 0 ? null : index + 1;
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { MovesetIds = ids });
+        }
+
         [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMoveset(int id, CreateMovesetDto dto)
@@ -168,6 +226,8 @@ namespace CustomCharInfo.server.Controllers
                 .Include(m => m.MovesetDependencies)
                 .Include(m => m.MovesetHooks)
                 .Include(m => m.MovesetArticles)
+                .Include(m => m.MovesetConstants)
+                .Include(m => m.MovesetMedia)
                 .FirstOrDefaultAsync(m => m.MovesetId == id);
 
             if (moveset == null)
@@ -203,6 +263,26 @@ namespace CustomCharInfo.server.Controllers
                 return BadRequest("DependencyIds, Hooks, and Articles must be present (even if empty).");
             }
 
+            var dionysusError = MovesetDionysus.Normalize(dto);
+            if (dionysusError != null)
+                return BadRequest(dionysusError);
+
+            List<MovesetConstant>? constants = null;
+            if (dto.Constants != null)
+            {
+                constants = MovesetConstants.Build(dto.Constants, out var constantError);
+                if (constants == null)
+                    return BadRequest(constantError);
+            }
+
+            List<MovesetMedia>? gallery = null;
+            if (dto.Gallery != null)
+            {
+                gallery = MovesetGallery.Build(dto.Gallery, out var galleryError);
+                if (gallery == null)
+                    return BadRequest(galleryError);
+            }
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -217,7 +297,7 @@ namespace CustomCharInfo.server.Controllers
                 moveset.SlottedId != dto.SlottedId ||
                 moveset.ReplacementId != dto.ReplacementId;
 
-            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits);
+            var diff = await MovesetDiffBuilder.BuildAsync(_context, moveset, dto, credits, constants, gallery);
 
             MovesetMapper.ApplyScalars(moveset, dto);
 
@@ -244,9 +324,23 @@ namespace CustomCharInfo.server.Controllers
                     MovesetId = id,
                     HookId = h.HookId,
                     Description = h.Description,
+                    Edition = h.Edition,
+                    SlotHookUnderDionysus = h.SlotHookUnderDionysus,
                     SortOrder = i
                 })
                 .ToList();
+
+            // Sync Constants
+            if (constants != null)
+            {
+                _context.MovesetConstants.RemoveRange(moveset.MovesetConstants);
+                foreach (var constant in constants) constant.MovesetId = id;
+                moveset.MovesetConstants = constants;
+            }
+
+            // Sync Gallery
+            if (gallery != null)
+                MovesetGallery.Sync(moveset, gallery, DateTime.UtcNow);
 
             // Sync Articles
             _context.MovesetArticles.RemoveRange(moveset.MovesetArticles);
@@ -257,6 +351,7 @@ namespace CustomCharInfo.server.Controllers
                     ArticleId = a.ArticleId,
                     ModdedName = a.ModdedName,
                     Description = a.Description,
+                    Edition = a.Edition,
                     SortOrder = i
                 })
                 .ToList();

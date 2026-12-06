@@ -45,9 +45,17 @@ import AddPluginPage from '@/views/AddPluginPage.vue'
 import RepoReleasesPage from '@/views/RepoReleasesPage.vue'
 // Hooks
 import HooksPage from '@/views/HooksPage.vue'
+import ConstantsPage from '@/views/ConstantsPage.vue'
+import ConstantsGuide from '@/views/ConstantsGuide.vue'
 import AddHook from '@/views/AddHook.vue'
 import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
+import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
+import UpcomingOrderPage from '@/views/UpcomingOrderPage.vue'
+import MovesetViewsPage from '@/views/MovesetViewsPage.vue'
+import MediaPicksPage from '@/views/MediaPicksPage.vue'
+import FundingAdminPage from '@/views/FundingAdminPage.vue'
+import SupportPage from '@/views/SupportPage.vue'
 // Blog
 import BlogPage from '@/views/BlogPage.vue'
 import BlogPostForm from '@/components/BlogPostForm.vue'
@@ -200,6 +208,18 @@ const routes = [
     beforeEnter: createModderEditGuard(),
   },
   {
+    path: '/constants',
+    name: 'Constants',
+    component: ConstantsPage,
+    meta: { title: 'Global constants' },
+  },
+  {
+    path: '/constants-guide',
+    name: 'ConstantsGuide',
+    component: ConstantsGuide,
+    meta: { title: 'About global constants' },
+  },
+  {
     path: '/hooks',
     name: 'Hooks',
     component: HooksPage,
@@ -335,6 +355,47 @@ const routes = [
     component: GameVersionsPage,
     meta: { title: 'Game Versions' },
     beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/compatibility-votes',
+    name: 'CompatibilityVotes',
+    component: CompatibilityVotesPage,
+    meta: { title: 'Compatibility Votes' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/upcoming-order',
+    name: 'UpcomingOrder',
+    component: UpcomingOrderPage,
+    meta: { title: 'Upcoming Order' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/moveset-views',
+    name: 'MovesetViews',
+    component: MovesetViewsPage,
+    meta: { title: 'Moveset Views' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/media-picks',
+    name: 'MediaPicks',
+    component: MediaPicksPage,
+    meta: { title: 'Media Picks' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/funding-admin',
+    name: 'FundingAdmin',
+    component: FundingAdminPage,
+    meta: { title: 'Funding' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/support',
+    name: 'Support',
+    component: SupportPage,
+    meta: { title: 'Support UMC' },
   },
   {
     path: '/about',

@@ -7,7 +7,7 @@
     <p v-if="!isEditMode" class="form-intro">
       Not sure whether it's time?
       <router-link to="/moveset-submission-guide" target="_blank">
-        Read when a moveset should be submitted.
+        Read up on when a moveset should be submitted.
       </router-link>
     </p>
 
@@ -152,6 +152,9 @@
             v-model:vanilla-char-internal-name="form.vanillaCharInternalName"
             v-model:slots-start="form.slotsStart"
             v-model:slots-end="form.slotsEnd"
+            v-model:is-slottable="form.isSlottable"
+            v-model:dionysus-mode="form.dionysusMode"
+            v-model:dionysus-slot-count="form.dionysusSlotCount"
             :vanilla-chars="vanillaChars"
           />
 
@@ -253,7 +256,7 @@
           <div class="check-item">
             <v-checkbox v-model="form.privateModder" label="Hide modder info" hide-details />
             <p class="check-hint">
-              Hides the modder name from submissions. Only applies while the moveset is private.
+              Hides the modder name from submissions. Only applies if the moveset is private.
             </p>
           </div>
         </div>
@@ -290,6 +293,7 @@
           v-model="form.articles"
           :article-options="articles"
           :vanilla-char-internal-name="form.vanillaCharInternalName"
+          :dionysus-mode="form.dionysusMode"
         />
       </FormSection>
 
@@ -298,6 +302,33 @@
           v-model="form.hooks"
           :hook-options="hooks"
           :character-name="form.moddedCharName"
+          :dionysus-mode="form.dionysusMode"
+        />
+      </FormSection>
+
+      <FormSection id="constants" title="Global constants">
+        <MovesetConstantsEditor
+          v-model="form.constants"
+          :used-constants="usedConstants"
+          :moveset-id="props.movesetId"
+          :character-name="form.moddedCharName"
+        />
+      </FormSection>
+
+      <FormSection
+        id="gallery"
+        v-model:open="showGallery"
+        title="Gallery"
+        collapsible
+        :class="{ 'drop-target': galleryDragging }"
+        @dragover="onGalleryDragOver"
+        @dragleave="galleryDragging = false"
+        @drop="onGalleryDrop"
+      >
+        <MovesetGalleryEditor
+          ref="galleryEditor"
+          v-model="form.gallery"
+          :mod-page-url="form.modPageUrl ?? ''"
         />
       </FormSection>
 
@@ -372,11 +403,25 @@ import MovesetIdentityFields from '@/components/MovesetIdentityFields.vue'
 import MovesetLinksSection from '@/components/MovesetLinksSection.vue'
 import MovesetArticlesEditor from '@/components/MovesetArticlesEditor.vue'
 import MovesetHooksEditor from '@/components/MovesetHooksEditor.vue'
+import MovesetConstantsEditor from '@/components/MovesetConstantsEditor.vue'
+import MovesetGalleryEditor from '@/components/MovesetGalleryEditor.vue'
 import { useImageUpload, isStagedFile } from '@/composables/useImageUpload'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+import { carriesFilesOrLink } from '@/services/dropData'
 import thumbhUnknown from '@/assets/thumb_h_unknown.png'
 import movesetHeroUnknown from '@/assets/moveset_hero_unknown.png'
-import { IMAGE_UPLOAD_SPECS, CONTRIBUTION_ROLE_ORDER, CONTRIBUTION_ROLE_NAMES } from '@/globals'
+import {
+  IMAGE_UPLOAD_SPECS,
+  CONTRIBUTION_ROLE_ORDER,
+  CONTRIBUTION_ROLE_NAMES,
+  DionysusMode,
+  Edition,
+} from '@/globals'
+import {
+  MAX_DIONYSUS_SLOT_COUNT,
+  hasDionysusRelease,
+  hasNonDionysusRelease,
+} from '@/services/dionysus'
 import { dateOnlyStringToLocalDate, localDateToDateOnlyString } from '@/services/dateOnly'
 import { useNotify } from '@/composables/useNotify'
 import { useAuthStore } from '@/stores/auth'
@@ -400,11 +445,31 @@ const sections = [
   { id: 'functions', label: 'Function usage' },
   { id: 'articles', label: 'Articles' },
   { id: 'hooks', label: 'Hooks' },
+  { id: 'constants', label: 'Constants' },
+  { id: 'gallery', label: 'Gallery' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'advanced', label: 'Advanced' },
 ]
 
 const showAdvanced = ref(false)
+// Opens by itself when the moveset already has a gallery.
+const showGallery = ref(false)
+const galleryEditor = ref(null)
+const galleryDragging = ref(false)
+
+const onGalleryDragOver = (event) => {
+  if (!carriesFilesOrLink(event.dataTransfer)) return
+  event.preventDefault()
+  galleryDragging.value = true
+}
+
+const onGalleryDrop = (event) => {
+  if (!carriesFilesOrLink(event.dataTransfer)) return
+  event.preventDefault()
+  galleryDragging.value = false
+  showGallery.value = true
+  galleryEditor.value?.addDropped(event.dataTransfer)
+}
 const isSubmitting = ref(false)
 const uploadStatus = ref('')
 
@@ -443,6 +508,9 @@ const form = ref({
   vanillaCharInternalName: '',
   slotsStart: null,
   slotsEnd: null,
+  isSlottable: true,
+  dionysusMode: DionysusMode.NonDionysusOnly,
+  dionysusSlotCount: null,
   releaseDate: null,
   releaseStateId: null,
   modpackName: '',
@@ -467,6 +535,8 @@ const form = ref({
   // Articles & Hooks
   articles: [],
   hooks: [],
+  constants: [],
+  gallery: [],
   // Advanced
   isJokeMoveset: false,
   subtitle: '',
@@ -559,8 +629,24 @@ const toggleOnCard = (id) => {
 const dependencies = ref([])
 const articles = ref([])
 const hooks = ref([])
+const usedConstants = ref([])
+
+// Uploads every gallery file that was picked but not sent yet, and swaps in its address.
+const uploadGallery = async () => {
+  for (const item of form.value.gallery) {
+    item.url = await uploadIfNeeded(item.url, {
+      type: 'gallery',
+      itemName: form.value.moddedCharName,
+    })
+  }
+}
 
 onMounted(async () => {
+  api
+    .get('/constants')
+    .then((res) => (usedConstants.value = res.data))
+    .catch(() => {})
+
   const [
     vanillaCharsRes,
     seriesRes,
@@ -618,6 +704,7 @@ onMounted(async () => {
           articleId: a.article.articleId,
           moddedName: a.moddedName,
           description: a.description,
+          edition: a.edition ?? Edition.Both,
         })) || []
       form.value.hooks =
         res.data.movesetHooks?.map((h) => ({
@@ -625,7 +712,22 @@ onMounted(async () => {
           offset: h.hook.offset,
           hookDescription: h.hook.description,
           description: h.description,
+          edition: h.edition ?? Edition.Both,
+          slotHookUnderDionysus: !!h.slotHookUnderDionysus,
         })) || []
+      form.value.constants =
+        res.data.movesetConstants?.map((c) => ({
+          value: c.value,
+          kind: c.kind,
+          description: c.description ?? '',
+        })) || []
+      form.value.gallery =
+        res.data.movesetMedia?.map((m) => ({
+          kind: m.kind,
+          url: m.url,
+          description: m.description ?? '',
+        })) || []
+      showGallery.value = form.value.gallery.length > 0
     } catch (err) {
       console.error(err)
       router.replace({ name: 'ErrorPage', query: { http: 404, reason: 'Moveset not found' } })
@@ -659,17 +761,28 @@ const formattedReleaseDate = computed({
 })
 
 const submit = async () => {
-  const slotsStart = parseInt(form.value.slotsStart)
-  const slotsEnd = parseInt(form.value.slotsEnd)
-
-  // Validate slots
-  if (isNaN(slotsStart) || isNaN(slotsEnd) || slotsStart < 8 || slotsEnd > 255) {
-    notify.warning('Please ensure Start Slot and End Slot are between 8 and 255.')
-    return
+  // Validate slots for non-dionysus movesets
+  if (hasNonDionysusRelease(form.value.dionysusMode)) {
+    const slotsStart = parseInt(form.value.slotsStart)
+    const slotsEnd = parseInt(form.value.slotsEnd)
+    if (isNaN(slotsStart) || isNaN(slotsEnd) || slotsStart < 8 || slotsEnd > 255) {
+      notify.warning('Please ensure Start Slot and End Slot are between 8 and 255.')
+      return
+    }
+    if (slotsStart > slotsEnd) {
+      notify.warning('Please ensure End Slot is greater than Start Slot.')
+      return
+    }
   }
-  if (slotsStart > slotsEnd) {
-    notify.warning('Please ensure End Slot is greater than Start Slot.')
-    return
+
+  if (hasDionysusRelease(form.value.dionysusMode)) {
+    const count = parseInt(form.value.dionysusSlotCount)
+    if (isNaN(count) || count < 1 || count > MAX_DIONYSUS_SLOT_COUNT) {
+      notify.warning(
+        `Please ensure the number of costumes is between 1 and ${MAX_DIONYSUS_SLOT_COUNT}.`
+      )
+      return
+    }
   }
 
   if (!someoneOnCard()) {
@@ -745,6 +858,7 @@ const submit = async () => {
         type: 'moveset_hero',
         itemName: form.value.moddedCharName,
       })
+      await uploadGallery()
     } catch (err) {
       console.error('Image upload failed:', JSON.stringify(err.response?.data) || err.message)
       notify.error('Failed to upload image(s). Please check the file and try again.', err)
@@ -781,9 +895,13 @@ const submit = async () => {
     ? form.value.movesetHeroImageUrl
     : null
 
+  const stagedGallery = form.value.gallery.some((item) => isStagedFile(item.url))
+
   const payload = { ...form.value, editors: editorsPayload(), modders: moddersPayload() }
   if (stagedThumb) payload.thumbhImageUrl = null
   if (stagedHero) payload.movesetHeroImageUrl = null
+  // Picked gallery files follow once the moveset exists; links and videos go now.
+  if (stagedGallery) payload.gallery = form.value.gallery.filter((item) => !isStagedFile(item.url))
 
   uploadStatus.value = 'Saving moveset'
 
@@ -799,7 +917,7 @@ const submit = async () => {
     return
   }
 
-  if (stagedThumb || stagedHero) {
+  if (stagedThumb || stagedHero || stagedGallery) {
     uploadStatus.value = 'Uploading images'
     try {
       const images = {}
@@ -813,6 +931,11 @@ const submit = async () => {
           type: 'moveset_hero',
           itemName: form.value.moddedCharName,
         })
+      if (stagedGallery) {
+        await uploadGallery()
+        // The whole list, so the uploaded images land in the order they were arranged.
+        images.gallery = form.value.gallery
+      }
       await api.patch(`/movesets/${newId}/images`, images)
     } catch (err) {
       console.error(
@@ -834,6 +957,11 @@ const submit = async () => {
 </script>
 
 <style scoped>
+.drop-target {
+  outline: 1px dashed var(--white);
+  outline-offset: -1px;
+}
+
 .form-intro {
   margin: 0 0 20px;
   color: var(--tx-2);

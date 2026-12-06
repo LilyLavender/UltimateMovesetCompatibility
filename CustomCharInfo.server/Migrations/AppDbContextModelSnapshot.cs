@@ -353,6 +353,14 @@ namespace CustomCharInfo.server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -557,6 +565,9 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("GithubUsername")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsSupporter")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .HasColumnType("text");
 
@@ -591,6 +602,12 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("BackgroundColor")
                         .HasMaxLength(6)
                         .HasColumnType("character varying(6)");
+
+                    b.Property<int>("DionysusMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DionysusSlotCount")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GamebananaWipId")
                         .HasColumnType("integer");
@@ -649,6 +666,14 @@ namespace CustomCharInfo.server.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("IsSlottable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("LastViewedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("SeriesId")
                         .HasColumnType("integer");
 
@@ -673,6 +698,12 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("ThumbhImageUrl")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
+
+                    b.Property<int?>("UpcomingSortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ViewCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("VanillaCharInternalName")
                         .IsRequired()
@@ -724,6 +755,9 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ModdedName")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -752,6 +786,176 @@ namespace CustomCharInfo.server.Migrations
                     b.HasIndex("DependencyId");
 
                     b.ToTable("MovesetDependencies");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingEntry", b =>
+                {
+                    b.Property<int>("FundingEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FundingEntryId"));
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int?>("KofiPaymentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.HasKey("FundingEntryId");
+
+                    b.ToTable("FundingEntries");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingMonthlyCost", b =>
+                {
+                    b.Property<int>("FundingMonthlyCostId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FundingMonthlyCostId"));
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateOnly>("EffectiveMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("FundingMonthlyCostId");
+
+                    b.HasIndex("EffectiveMonth")
+                        .IsUnique();
+
+                    b.ToTable("FundingMonthlyCosts");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.FundingSettings", b =>
+                {
+                    b.Property<int>("FundingSettingsId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KofiUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly?>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.HasKey("FundingSettingsId");
+
+                    b.ToTable("FundingSettings");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.KofiPayment", b =>
+                {
+                    b.Property<int>("KofiPaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("KofiPaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("FromName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSubscription")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("KofiTransactionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("MessageId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("KofiPaymentId");
+
+                    b.HasIndex("MessageId")
+                        .IsUnique();
+
+                    b.ToTable("KofiPayments");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetConstant", b =>
+                {
+                    b.Property<int>("MovesetConstantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MovesetConstantId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovesetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("MovesetConstantId");
+
+                    b.HasIndex("MovesetId", "Value")
+                        .IsUnique();
+
+                    b.ToTable("MovesetConstants");
                 });
 
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetEditor", b =>
@@ -783,6 +987,12 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SlotHookUnderDionysus")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -791,6 +1001,45 @@ namespace CustomCharInfo.server.Migrations
                     b.HasIndex("HookId");
 
                     b.ToTable("MovesetHooks");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetMedia", b =>
+                {
+                    b.Property<int>("MovesetMediaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MovesetMediaId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsPick")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovesetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("MovesetMediaId");
+
+                    b.HasIndex("MovesetId");
+
+                    b.ToTable("MovesetMedia");
                 });
 
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetLike", b =>
@@ -1484,6 +1733,28 @@ namespace CustomCharInfo.server.Migrations
                     b.Navigation("Moveset");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetConstant", b =>
+                {
+                    b.HasOne("CustomCharInfo.server.Models.Moveset", "Moveset")
+                        .WithMany("MovesetConstants")
+                        .HasForeignKey("MovesetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Moveset");
+                });
+
+            modelBuilder.Entity("CustomCharInfo.server.Models.MovesetMedia", b =>
+                {
+                    b.HasOne("CustomCharInfo.server.Models.Moveset", "Moveset")
+                        .WithMany("MovesetMedia")
+                        .HasForeignKey("MovesetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Moveset");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.MovesetEditor", b =>
                 {
                     b.HasOne("CustomCharInfo.server.Models.Modder", "Modder")
@@ -1706,11 +1977,15 @@ namespace CustomCharInfo.server.Migrations
                 {
                     b.Navigation("MovesetArticles");
 
+                    b.Navigation("MovesetConstants");
+
                     b.Navigation("MovesetDependencies");
 
                     b.Navigation("MovesetEditors");
 
                     b.Navigation("MovesetHooks");
+
+                    b.Navigation("MovesetMedia");
 
                     b.Navigation("MovesetModders");
                 });

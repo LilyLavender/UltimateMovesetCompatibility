@@ -15,6 +15,9 @@ namespace CustomCharInfo.server.Models.DTOs
         public string ReplacementId { get; set; }
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
+        public bool IsSlottable { get; set; }
+        public int DionysusMode { get; set; }
+        public int? DionysusSlotCount { get; set; }
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }
@@ -46,6 +49,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public List<MovesetModderDetailDto> MovesetModders { get; set; }
         public List<MovesetArticleDetailDto> MovesetArticles { get; set; }
         public List<MovesetHookDetailDto> MovesetHooks { get; set; }
+        public List<MovesetConstantDto> MovesetConstants { get; set; }
+        public List<MovesetMediaDto> MovesetMedia { get; set; }
 
         public string ThumbhImageUrl { get; set; }
         public string MovesetHeroImageUrl { get; set; }
@@ -96,6 +101,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public int? DependencyId { get; set; }
         public string Name { get; set; }
         public string DownloadLink { get; set; }
+        public string? LogoUrl { get; set; }
+        public string? Icon { get; set; }
     }
 
     public class MovesetModderDetailDto
@@ -124,6 +131,7 @@ namespace CustomCharInfo.server.Models.DTOs
         public string ModdedName { get; set; }
         public string Description { get; set; }
         public int SortOrder { get; set; }
+        public int Edition { get; set; }
     }
 
     public class ArticleSummaryDto
@@ -138,6 +146,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public HookSummaryDto Hook { get; set; }
         public string Description { get; set; }
         public int SortOrder { get; set; }
+        public int Edition { get; set; }
+        public bool SlotHookUnderDionysus { get; set; }
     }
 
     public class HookSummaryDto

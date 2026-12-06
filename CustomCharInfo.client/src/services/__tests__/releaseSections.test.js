@@ -50,6 +50,22 @@ describe('releaseDateSections', () => {
     expect(names(unreleased)).toEqual(['No state dated', 'Beta undated', 'No state undated'])
   })
 
+  it('puts canceled last in unreleased, dated or not', () => {
+    const { released, unreleased } = releaseDateSections([
+      m('Dropped dated', 'Canceled', '2024-01-01'),
+      m('Upcoming undated', 'Upcoming'),
+      m('Dropped', 'Canceled'),
+      m('Beta dated', 'Open Beta', '2026-11-15'),
+    ])
+    expect(released).toEqual([])
+    expect(names(unreleased)).toEqual([
+      'Beta dated',
+      'Upcoming undated',
+      'Dropped dated',
+      'Dropped',
+    ])
+  })
+
   it('treats deprecated as released', () => {
     const { released, unreleased } = releaseDateSections([
       m('Gone', 'Deprecated', '2023-02-02'),

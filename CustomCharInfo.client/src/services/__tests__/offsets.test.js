@@ -1,5 +1,22 @@
 import { describe, it, expect } from 'vitest'
-import { formatOffset } from '@/services/offsets'
+import { formatOffset, normalizeOffset } from '@/services/offsets'
+
+describe('normalizeOffset', () => {
+  it('gives one spelling for the same value', () => {
+    expect(normalizeOffset('0x01ff')).toBe('1FF')
+    expect(normalizeOffset(' 1ff ')).toBe('1FF')
+    expect(normalizeOffset('0')).toBe('0')
+    expect(normalizeOffset('0x000')).toBe('0')
+  })
+
+  it('rejects anything that is not hex of up to 8 digits', () => {
+    expect(normalizeOffset('')).toBeNull()
+    expect(normalizeOffset(null)).toBeNull()
+    expect(normalizeOffset('0x')).toBeNull()
+    expect(normalizeOffset('xyz')).toBeNull()
+    expect(normalizeOffset('123456789')).toBeNull()
+  })
+})
 
 describe('formatOffset', () => {
   it('prefixes a stored offset with 0x', () => {

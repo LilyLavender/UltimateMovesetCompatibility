@@ -233,6 +233,8 @@ namespace CustomCharInfo.server.Tests.Controllers
 
             Assert.Equal(WatchedRepoStatus.NeedsUpdate, dto.Status);
             Assert.Equal(1, dto.AttributedPluginCount);
+            Assert.NotNull(dto.NewestVersionAt);
+            Assert.True(dto.NewestVersionAt < dto.LastReleaseAt);
         }
 
         [Fact]

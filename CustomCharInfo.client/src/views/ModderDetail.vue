@@ -115,6 +115,9 @@
           <StatusTag v-if="modderIsAdmin" variant="neutral" icon="mdi-shield-account"
             >Admin</StatusTag
           >
+          <StatusTag v-if="modder.isSupporter" variant="neutral" icon="mdi-heart"
+            >Supporter</StatusTag
+          >
           <HudReadout label="Movesets" :value="movesets.length" tone="info" />
           <HudReadout
             v-for="role in roleCountRows"

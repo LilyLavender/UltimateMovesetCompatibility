@@ -51,6 +51,7 @@ namespace CustomCharInfo.server.Models
         public const int PendingUpdate = 3;
         public const int OpenBeta = 4;
         public const int Deprecated = 5;
+        public const int Canceled = 6;
     }
 
     // Whether a Skyline hook offset tolerates being hooked by more than one plugin.
@@ -89,5 +90,75 @@ namespace CustomCharInfo.server.Models
 
         // Roles that count on a modder's profile. Other is stored and shown on the moveset page only.
         public static readonly int[] ProfileVisible = { Coding, Animation, Modelling, Rendering, Sounds, Effects, ConceptDesign };
+    }
+
+    public static class FundingSources
+    {
+        public const int Manual = 1;
+        public const int Kofi = 2;
+    }
+
+    public static class KofiStatuses
+    {
+        public const int Pending = 1;
+        public const int Counted = 2;
+        public const int Dismissed = 3;
+    }
+
+    public static class DionysusModes
+    {
+        public const int NonDionysusOnly = 1;
+        public const int DionysusOnly = 2;
+        public const int Both = 3;
+
+        public static readonly int[] All = { NonDionysusOnly, DionysusOnly, Both };
+
+        public static string Name(int mode) => mode switch
+        {
+            NonDionysusOnly => "Without Dionysus only",
+            DionysusOnly => "With Dionysus only",
+            Both => "Both releases",
+            _ => mode.ToString(),
+        };
+    }
+
+    public static class Editions
+    {
+        public const int Both = 0;
+        public const int NonDionysusOnly = 1;
+        public const int DionysusOnly = 2;
+
+        public static readonly int[] All = { Both, NonDionysusOnly, DionysusOnly };
+
+        public static string Name(int edition) => edition switch
+        {
+            Both => "Both",
+            NonDionysusOnly => "Non-Dionysus only",
+            DionysusOnly => "Dionysus only",
+            _ => edition.ToString(),
+        };
+    }
+
+    public static class MediaKinds
+    {
+        public const int Image = 1;
+        public const int Video = 2;
+    }
+
+    public static class ConstantKinds
+    {
+        public const int Flag = 1;
+        public const int Int = 2;
+        public const int Float = 3;
+
+        public static readonly int[] All = { Flag, Int, Float };
+
+        public static string Name(int kind) => kind switch
+        {
+            Flag => "Flag",
+            Int => "Int",
+            Float => "Float",
+            _ => kind.ToString(),
+        };
     }
 }

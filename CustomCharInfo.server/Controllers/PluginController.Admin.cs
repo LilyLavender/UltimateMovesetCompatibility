@@ -300,5 +300,70 @@ namespace CustomCharInfo.server.Controllers
             return Ok(await ToDtoAsync(result));
         }
 
+        // Puts a plugin under a dependency
+        [HttpPost("{id}/attach-dependency")]
+        [Authorize]
+        public async Task<ActionResult<PluginDto>> AttachDependency(int id, AttachDependencyDto dto)
+        {
+            var (_, isAdmin) = await GetRequesterAsync();
+            if (!isAdmin) return Forbid();
+
+            var plugin = await _context.Plugins.FirstOrDefaultAsync(p => p.PluginId == id);
+            if (plugin == null) return NotFound("Plugin not found.");
+            if (plugin.MovesetId != null) return BadRequest("A moveset's own plugin can't be a dependency.");
+            if (plugin.DependencyId != null) return BadRequest("This plugin is already attached to a dependency.");
+
+            Dependency? dependency;
+            if (dto.DependencyId != null)
+            {
+                dependency = await _context.Dependencies.FindAsync(dto.DependencyId.Value);
+                if (dependency == null) return NotFound("Dependency not found.");
+            }
+            else
+            {
+                var name = plugin.Name.Trim();
+                dependency = await _context.Dependencies.FirstOrDefaultAsync(d => d.Name.ToLower() == name.ToLower());
+                if (dependency == null)
+                {
+                    if (name.Length > 32)
+                        return BadRequest("A dependency name can be at most 32 characters. Create the dependency by hand and attach this plugin to it.");
+                    if (string.IsNullOrWhiteSpace(plugin.DefaultLearnMoreUrl))
+                        return BadRequest("The plugin needs a default link first; it becomes the dependency's download link.");
+                    dependency = new Dependency { Name = name, DownloadLink = plugin.DefaultLearnMoreUrl };
+                    _context.Dependencies.Add(dependency);
+                }
+            }
+
+            if (dependency.DependencyId != 0 && await _context.Plugins.AnyAsync(p => p.DependencyId == dependency.DependencyId))
+                return Conflict($"'{dependency.Name}' already has a plugin. Merge the two plugins instead.");
+
+            plugin.Dependency = dependency;
+            await _context.SaveChangesAsync();
+            return Ok(await ToDtoAsync(await LoadForDtoAsync(id)));
+        }
+
+        // Makes a dependency plugin standalone again
+        [HttpPost("{id}/detach-dependency")]
+        [Authorize]
+        public async Task<ActionResult<PluginDto>> DetachDependency(int id)
+        {
+            var (_, isAdmin) = await GetRequesterAsync();
+            if (!isAdmin) return Forbid();
+
+            var plugin = await _context.Plugins.FirstOrDefaultAsync(p => p.PluginId == id);
+            if (plugin == null) return NotFound("Plugin not found.");
+            if (plugin.DependencyId == null) return BadRequest("This plugin is not attached to a dependency.");
+
+            plugin.DependencyId = null;
+            await _context.SaveChangesAsync();
+            return Ok(await ToDtoAsync(await LoadForDtoAsync(id)));
+        }
+
+        private Task<Plugin> LoadForDtoAsync(int id) =>
+            _context.Plugins
+                .Include(p => p.PluginVersions)
+                .Include(p => p.Moveset)
+                .Include(p => p.Dependency)
+                .FirstAsync(p => p.PluginId == id);
     }
 }

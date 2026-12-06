@@ -23,6 +23,8 @@ namespace CustomCharInfo.server.Models
 
         public string? GithubUsername { get; set; }
 
+        public bool IsSupporter { get; set; }
+
         public string UserId { get; set; }
         public ApplicationUser User { get; set; }
 

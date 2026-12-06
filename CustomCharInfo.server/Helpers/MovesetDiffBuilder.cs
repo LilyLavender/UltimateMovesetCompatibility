@@ -11,7 +11,8 @@ namespace CustomCharInfo.server.Helpers
     public static class MovesetDiffBuilder
     {
         // credits is the request's credited modders as MovesetCredits.FromDto read them; moveset.MovesetModders needs Roles loaded.
-        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits)
+        // constants and gallery are the request's validated lists, or null when the request leaves them unchanged.
+        public static async Task<string?> BuildAsync(AppDbContext context, Moveset moveset, CreateMovesetDto dto, List<CreditSpec> credits, List<MovesetConstant>? constants = null, List<MovesetMedia>? gallery = null)
         {
             var creditIds = credits.Select(c => c.ModderId).ToHashSet();
 
@@ -71,6 +72,7 @@ namespace CustomCharInfo.server.Helpers
                 VanillaChar   = ResolveStr(vanillaNameMap, moveset.VanillaCharInternalName),
                 Series        = ResolveInt(seriesNameMap, moveset.SeriesId),
                 moveset.SlottedId, moveset.ReplacementId, moveset.SlotsStart, moveset.SlotsEnd,
+                moveset.IsSlottable, moveset.DionysusMode, moveset.DionysusSlotCount,
                 Availability  = ResolveInt(releaseStateNameMap, moveset.ReleaseStateId),
                 moveset.HasGlobalOpff, moveset.HasCharacterOpff,
                 moveset.HasAgentInit, moveset.HasGlobalOnLinePre, moveset.HasGlobalOnLineEnd,
@@ -89,11 +91,14 @@ namespace CustomCharInfo.server.Helpers
                     .Select(d => depNameMap.TryGetValue(d.DependencyId, out var n) ? n : d.DependencyId.ToString())
                     .OrderBy(x => x)),
                 Hooks         = string.Join(", ", moveset.MovesetHooks
-                    .Select(h => hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description)
+                    .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
                     .OrderBy(x => x)),
                 Articles      = string.Join(", ", moveset.MovesetArticles
-                    .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
+                    .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))
                     .OrderBy(x => x)),
+                Constants     = MovesetConstants.Describe(moveset.MovesetConstants),
+                Gallery       = MovesetGallery.Describe(moveset.MovesetMedia),
+                GalleryEdited = gallery != null && !MovesetGallery.SameContent(moveset.MovesetMedia, gallery),
             };
 
             var newModders = string.Join(", ", credits
@@ -107,10 +112,10 @@ namespace CustomCharInfo.server.Helpers
                 .Select(did => depNameMap.TryGetValue(did, out var n) ? n : did.ToString())
                 .OrderBy(x => x));
             var newHooks = string.Join(", ", (dto.Hooks ?? new())
-                .Select(h => hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description)
+                .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
                 .OrderBy(x => x));
             var newArticles = string.Join(", ", (dto.Articles ?? new())
-                .Select(a => articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName)
+                .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))
                 .OrderBy(x => x));
 
             var diff = DiffHelper.Build(new (string, object?, object?)[]
@@ -122,6 +127,9 @@ namespace CustomCharInfo.server.Helpers
                 ("ReplacementId",   snap.ReplacementId,     dto.ReplacementId),
                 ("SlotsStart",      snap.SlotsStart,        dto.SlotsStart),
                 ("SlotsEnd",        snap.SlotsEnd,          dto.SlotsEnd),
+                ("Slottable",       snap.IsSlottable,       dto.IsSlottable ?? true),
+                ("Dionysus",        DionysusModes.Name(snap.DionysusMode), DionysusModes.Name(dto.DionysusMode ?? DionysusModes.NonDionysusOnly)),
+                ("DionysusCostumes", snap.DionysusSlotCount, dto.DionysusSlotCount),
                 ("Availability",    snap.Availability,      ResolveInt(releaseStateNameMap, dto.ReleaseStateId)),
                 ("GlobalOPFF",      snap.HasGlobalOpff,     dto.HasGlobalOpff),
                 ("CharacterOPFF",   snap.HasCharacterOpff,  dto.HasCharacterOpff),
@@ -146,6 +154,8 @@ namespace CustomCharInfo.server.Helpers
                 ("Dependencies",    snap.Dependencies,      newDeps),
                 ("Hooks",           snap.Hooks,             newHooks),
                 ("Articles",        snap.Articles,          newArticles),
+                ("Constants",       snap.Constants,         constants == null ? snap.Constants : MovesetConstants.Describe(constants)),
+                ("Gallery",         snap.Gallery,           !snap.GalleryEdited ? snap.Gallery : MovesetGallery.Describe(gallery!) == snap.Gallery ? $"{snap.Gallery} (edited)" : MovesetGallery.Describe(gallery!)),
             });
 
             return diff;

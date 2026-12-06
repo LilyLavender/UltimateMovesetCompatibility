@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace CustomCharInfo.server.Models
 {
@@ -25,6 +26,11 @@ namespace CustomCharInfo.server.Models
         public int? SlotsStart { get; set; }
         public int? SlotsEnd { get; set; }
 
+        public bool IsSlottable { get; set; } = true;
+
+        public int DionysusMode { get; set; } = DionysusModes.NonDionysusOnly;
+        public int? DionysusSlotCount { get; set; }
+
         public int? ReleaseStateId { get; set; }
 
         public bool? HasGlobalOpff { get; set; }
@@ -45,6 +51,13 @@ namespace CustomCharInfo.server.Models
         public string? ModpackName { get; set; }
         public string? SourceCode { get; set; }
         public bool? AdminPick { get; set; }
+
+        public int? UpcomingSortOrder { get; set; }
+
+        [JsonIgnore]
+        public int ViewCount { get; set; }
+        [JsonIgnore]
+        public DateTime? LastViewedAt { get; set; }
         public bool? PrivateMoveset { get; set; }
         public bool? PrivateModder { get; set; }
         public bool? IsJokeMoveset { get; set; }
@@ -60,6 +73,8 @@ namespace CustomCharInfo.server.Models
         public ICollection<MovesetModder> MovesetModders { get; set; }
         public ICollection<MovesetArticle> MovesetArticles { get; set; }
         public ICollection<MovesetHook> MovesetHooks { get; set; }
+        public ICollection<MovesetConstant> MovesetConstants { get; set; } = new List<MovesetConstant>();
+        public ICollection<MovesetMedia> MovesetMedia { get; set; } = new List<MovesetMedia>();
         public ICollection<MovesetEditor> MovesetEditors { get; set; }
 
         // Images

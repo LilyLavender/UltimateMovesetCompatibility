@@ -46,12 +46,14 @@ describe('every named route is reachable', () => {
         (name) =>
           ![
             'AboutPage',
+            'Support',
             'PhotoSubmissions',
             'PrivacyPolicyPage',
             'ApiPage',
             'OpenSource',
             'MovesetSubmissionGuide',
             'ModderCreditGuide',
+            'ConstantsGuide',
             'ImageHostingPage',
           ].includes(name)
       )
@@ -97,7 +99,7 @@ describe('role predicates', () => {
     expect(items.slice(-2)).toEqual(['Admin portal', 'Sign out'])
     expect(items).not.toContain('Submit a moveset')
     expect(labels(visibleItems(subnavs.blog.actions, admin))).toContain('Add post')
-    expect(adminTiles.flatMap((g) => g.items).length).toBe(13)
+    expect(adminTiles.flatMap((g) => g.items).length).toBe(18)
   })
 
   it('super admin: sees everything an admin sees, and only they pass isSuperAdmin', () => {

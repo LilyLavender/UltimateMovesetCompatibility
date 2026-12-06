@@ -18,6 +18,9 @@ namespace CustomCharInfo.server.Helpers
                 ReplacementId = m.ReplacementId,
                 SlotsStart = m.SlotsStart,
                 SlotsEnd = m.SlotsEnd,
+                IsSlottable = m.IsSlottable,
+                DionysusMode = m.DionysusMode,
+                DionysusSlotCount = m.DionysusSlotCount,
                 ReleaseStateId = m.ReleaseStateId,
 
                 HasGlobalOpff = m.HasGlobalOpff,
@@ -69,7 +72,9 @@ namespace CustomCharInfo.server.Helpers
                         {
                             DependencyId = md.Dependency.DependencyId,
                             Name = md.Dependency.Name,
-                            DownloadLink = md.Dependency.DownloadLink
+                            DownloadLink = md.Dependency.DownloadLink,
+                            LogoUrl = md.Dependency.LogoUrl,
+                            Icon = md.Dependency.Icon
                         }
                     }).ToList(),
 
@@ -99,6 +104,7 @@ namespace CustomCharInfo.server.Helpers
                         ModdedName = ma.ModdedName,
                         Description = ma.Description,
                         SortOrder = ma.SortOrder,
+                        Edition = ma.Edition,
                         Article = new ArticleSummaryDto
                         {
                             ArticleId = ma.Article.ArticleId,
@@ -113,6 +119,8 @@ namespace CustomCharInfo.server.Helpers
                     {
                         Description = mh.Description,
                         SortOrder = mh.SortOrder,
+                        Edition = mh.Edition,
+                        SlotHookUnderDionysus = mh.SlotHookUnderDionysus,
                         Hook = new HookSummaryDto
                         {
                             HookId = mh.Hook.HookId,
@@ -120,6 +128,27 @@ namespace CustomCharInfo.server.Helpers
                             Description = mh.Hook.Description,
                             HookableStatusId = mh.Hook.HookableStatusId
                         }
+                    }).ToList(),
+
+                MovesetMedia = m.MovesetMedia
+                    .OrderBy(mm => mm.SortOrder)
+                    .Select(mm => new MovesetMediaDto
+                    {
+                        MovesetMediaId = mm.MovesetMediaId,
+                        Kind = mm.Kind,
+                        Url = mm.Url,
+                        Description = mm.Description,
+                        SortOrder = mm.SortOrder
+                    }).ToList(),
+
+                MovesetConstants = m.MovesetConstants
+                    .OrderBy(mc => mc.SortOrder)
+                    .Select(mc => new MovesetConstantDto
+                    {
+                        Value = mc.Value,
+                        Kind = mc.Kind,
+                        Description = mc.Description,
+                        SortOrder = mc.SortOrder
                     }).ToList(),
 
                 // Stripped again in GetMoveset unless the requester can edit.

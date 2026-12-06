@@ -22,15 +22,20 @@
         >
           Report a group
         </AppButton>
+        <v-checkbox
+          v-model="usesDionysus"
+          class="mode-row__dionysus"
+          density="compact"
+          hide-details
+          label="Prefer Dionysus release"
+        />
       </div>
 
       <p v-if="mode === 'check'" class="subtitle">
-        Click two movesets to check if they work together, or select up to {{ MAX_PREVIEW }} to
-        compare every pair at once.
+        Click two movesets to check if they work together. Up to {{ MAX_PREVIEW }} can be checked at once.
       </p>
       <p v-else class="subtitle">
-        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as
-        compatible with each other in one go.
+        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as compatible with each other in one go.
       </p>
 
       <!-- Group selection bar -->
@@ -130,8 +135,7 @@
                   movesets together.
                 </p>
                 <p v-else class="group-review__note">
-                  Predicted results for each pair. Select exactly two movesets for the full
-                  breakdown and community votes.
+                  Predicted results for each pair. Select only two for the full breakdown.
                 </p>
                 <div class="group-pairs">
                   <div
@@ -151,6 +155,16 @@
                     <span v-else-if="pair.articleCount" class="group-pair__hooks">
                       {{ pair.articleCount }} shared article{{ pair.articleCount === 1 ? '' : 's' }}
                     </span>
+                    <span v-else-if="pair.constantValues.length" class="group-pair__hooks">
+                      shared constant{{ pair.constantValues.length === 1 ? '' : 's' }}:
+                      {{ pair.constantValues.map(formatOffset).join(', ') }}
+                    </span>
+                    <span v-else-if="pair.slotConflict" class="group-pair__hooks">
+                      {{ SLOT_CONFLICT_SHORT[pair.slotConflict] }}
+                    </span>
+                    <span v-else-if="pair.globalOpff === GlobalOpff.Both" class="group-pair__hooks">
+                      both use a global OPFF
+                    </span>
                   </div>
 
                   <!-- Every clean pair collapses into one block -->
@@ -162,6 +176,19 @@
                     <div class="group-clear__chips">
                       <span v-for="pair in panelClear" :key="pair.key" class="group-chip">
                         {{ pair.nameA }} + {{ pair.nameB }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Selected movesets that only exist as a Dionysus release -->
+                  <div v-if="needsDionysusNames.length" class="group-pair group-clear">
+                    <div class="group-clear__header">
+                      <v-icon size="small" class="group-pair__icon">mdi-information</v-icon>
+                      <span class="group-pair__names">Requires Dionysus:</span>
+                    </div>
+                    <div class="group-clear__chips">
+                      <span v-for="name in needsDionysusNames" :key="name" class="group-chip">
+                        {{ name }}
                       </span>
                     </div>
                   </div>
@@ -282,6 +309,9 @@
                     ({{ result.a.subtitle }})</span
                   ></strong
                 >
+                <StatusTag variant="neutral" class="compare-edition">
+                  {{ result.a.isDionysus ? 'Dionysus' : 'Non-Dionysus' }}
+                </StatusTag>
               </div>
               <div class="compare-meta">
                 <img
@@ -290,7 +320,7 @@
                   class="meta-char-icon"
                 />
                 {{ result.a.vanillaChar?.displayName ?? '-' }}
-                <span v-if="result.a.slotsStart != null" class="meta-slots"
+                <span v-if="!result.a.isDionysus && result.a.slotsStart != null" class="meta-slots"
                   >({{ formatSlotRange(result.a.slotsStart, result.a.slotsEnd) }})</span
                 >
               </div>
@@ -334,6 +364,25 @@
                   <li v-if="!result.a.movesetHooks.length" class="compare-none">none</li>
                 </ul>
               </div>
+              <div class="compare-section">
+                <span class="compare-label">Constants ({{ result.a.constants.length }})</span>
+                <ul class="compare-list">
+                  <li
+                    v-for="c in result.a.constants"
+                    :key="c.value"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                  >
+                    <v-icon
+                      v-if="result.conflictingConstants.has(c.value)"
+                      size="x-small"
+                      class="conflict-icon"
+                      >mdi-alert</v-icon
+                    >
+                    {{ formatOffset(c.value) }}
+                  </li>
+                  <li v-if="!result.a.constants.length" class="compare-none">none</li>
+                </ul>
+              </div>
             </div>
 
             <div class="compare-divider" />
@@ -346,6 +395,9 @@
                     ({{ result.b.subtitle }})</span
                   ></strong
                 >
+                <StatusTag variant="neutral" class="compare-edition">
+                  {{ result.b.isDionysus ? 'Dionysus' : 'Non-Dionysus' }}
+                </StatusTag>
               </div>
               <div class="compare-meta">
                 <img
@@ -354,7 +406,7 @@
                   class="meta-char-icon"
                 />
                 {{ result.b.vanillaChar?.displayName ?? '-' }}
-                <span v-if="result.b.slotsStart != null" class="meta-slots"
+                <span v-if="!result.b.isDionysus && result.b.slotsStart != null" class="meta-slots"
                   >({{ formatSlotRange(result.b.slotsStart, result.b.slotsEnd) }})</span
                 >
               </div>
@@ -398,6 +450,25 @@
                   <li v-if="!result.b.movesetHooks.length" class="compare-none">none</li>
                 </ul>
               </div>
+              <div class="compare-section">
+                <span class="compare-label">Constants ({{ result.b.constants.length }})</span>
+                <ul class="compare-list">
+                  <li
+                    v-for="c in result.b.constants"
+                    :key="c.value"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                  >
+                    <v-icon
+                      v-if="result.conflictingConstants.has(c.value)"
+                      size="x-small"
+                      class="conflict-icon"
+                      >mdi-alert</v-icon
+                    >
+                    {{ formatOffset(c.value) }}
+                  </li>
+                  <li v-if="!result.b.constants.length" class="compare-none">none</li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -438,15 +509,32 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
-import { ItemType, ReleaseState, RELEASE_STATE_NAMES, HARD_STATES, HookableStatus } from '@/globals'
+import {
+  ItemType,
+  ReleaseState,
+  RELEASE_STATE_NAMES,
+  HARD_STATES,
+  HookableStatus,
+  DionysusMode,
+} from '@/globals'
+import { PredictEdition, rowsOfEdition } from '@/services/dionysus'
 import { formatOffset } from '@/services/offsets'
 import { formatSlotRange } from '@/services/slots'
+
 import { useDialogProps } from '@/composables/useDialogProps'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
 import AppLoading from '@/components/AppLoading.vue'
+import StatusTag from '@/components/StatusTag.vue'
 import Skeleton from '@/components/Skeleton.vue'
+
+const SlotConflict = { Fixed: 'fixed', Reslot: 'reslot' }
+const GlobalOpff = { Both: 'both', One: 'one' }
+const SLOT_CONFLICT_SHORT = {
+  [SlotConflict.Fixed]: 'same slots, neither can be moved',
+  [SlotConflict.Reslot]: 'same slots, one must be moved',
+}
 const dialogProps = useDialogProps()
 
 const apiUrl = import.meta.env.VITE_API_URL
@@ -459,9 +547,9 @@ const ALLOWED_STATES = new Set(
 const COMMUNITY_MIN_VOTES = 3
 const COMMUNITY_THRESHOLD = 0.65
 
-// Group mode limits should mirror CompatibilityController
+// Limits mirror CompatibilityController
 const MAX_GROUP = 25
-const MAX_PREVIEW = 10
+const MAX_PREVIEW = 25
 const SEVERITY_RANK = { compatible: 0, warning: 1, 'predicted-incompat': 2, incompatible: 3 }
 const GROUP_SEVERITY = {
   compatible: { cls: 'verdict--good', icon: 'mdi-check-circle', label: 'No issues' },
@@ -480,7 +568,6 @@ const mode = ref('check')
 const groupReview = ref({ open: false, loading: false, pairs: null, error: null })
 // Predicted pairs for three or more selected in check mode.
 const multiCheck = ref({ loading: false, pairs: null, error: null })
-const hooksById = ref(null)
 
 const loading = ref(false)
 const checking = ref(false)
@@ -524,6 +611,22 @@ const compatPct = (movesetId) => {
   const total = s.compatibleCount + s.incompatibleCount
   return total === 0 ? 0 : Math.round((s.compatibleCount / total) * 100)
 }
+
+const DIONYSUS_KEY = 'umc.compat.dionysus'
+const readUsesDionysus = () => {
+  try {
+    return localStorage.getItem(DIONYSUS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const usesDionysus = ref(readUsesDionysus())
+
+const displayNameOf = (m) => `${m.moddedCharName}${m.subtitle ? ` (${m.subtitle})` : ''}`
+
+const needsDionysusNames = computed(() =>
+  selection.value.filter((m) => m.dionysusMode === DionysusMode.DionysusOnly).map(displayNameOf)
+)
 
 const pairCount = computed(() => (selection.value.length * (selection.value.length - 1)) / 2)
 
@@ -570,23 +673,16 @@ const clearGroupSelection = () => {
   resetGroupReview()
 }
 
-const loadHooksById = async () => {
-  if (hooksById.value) return hooksById.value
-  const res = await api.get('/hooks')
-  hooksById.value = new Map(res.data.map((h) => [h.hookId, h]))
-  return hooksById.value
-}
-
 // Runs the N-way prediction for the current selection and shapes it for the pair list.
 // Returns null when the selection is too large for the predict endpoint.
 const buildPredictedPairs = async () => {
   if (selection.value.length > MAX_PREVIEW) return null
 
   const ids = selection.value.map((s) => s.movesetId)
-  const [predictRes, hooks] = await Promise.all([
-    api.get('/compatibility/predict', { params: { movesets: ids.join(',') } }),
-    loadHooksById(),
-  ])
+  const predictRes = await api.post('/compatibility/predict', {
+    movesets: ids,
+    dionysus: usesDionysus.value,
+  })
   const nameOf = (id) => {
     const m = selection.value.find((s) => s.movesetId === id)
     return m ? `${m.moddedCharName}${m.subtitle ? ` (${m.subtitle})` : ''}` : `#${id}`
@@ -596,8 +692,11 @@ const buildPredictedPairs = async () => {
     nameA: nameOf(p.moveset1.movesetId),
     nameB: nameOf(p.moveset2.movesetId),
     severity: p.severity,
-    hookOffsets: p.conflictingHookIds.map((id) => hooks.get(id)?.offset ?? String(id)),
+    hookOffsets: p.conflictingHooks.map((h) => h.offset),
     articleCount: p.conflictingArticleIds.length,
+    slotConflict: p.slotConflict,
+    constantValues: (p.conflictingConstants ?? []).map((c) => c.value),
+    globalOpff: p.globalOpff,
   }))
   pairs.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity])
   return pairs
@@ -680,15 +779,28 @@ function iconUrl(internalName) {
   return `${import.meta.env.BASE_URL}vanilla-stock-icons/chara_2_${internalName}.png`
 }
 
+const comparisonSide = (row, edition) =>
+  row && {
+    ...row,
+    isDionysus: edition === PredictEdition.Dionysus,
+    vanillaChar: {
+      vanillaCharInternalName: row.vanillaCharName,
+      displayName: row.vanillaCharDisplayName,
+    },
+    movesetArticles: rowsOfEdition(row.articles, edition).map((article) => ({ article })),
+    movesetHooks: rowsOfEdition(row.hooks, edition).map((hook) => ({ hook })),
+    constants: row.constants ?? [],
+  }
+
 const runCheck = async () => {
   if (selection.value.length < 2) return
   checking.value = true
   result.value = null
 
   try {
-    const [resA, resB, reportsRes, predictRes] = await Promise.all([
-      api.get(`/movesets/${selection.value[0].movesetId}`),
-      api.get(`/movesets/${selection.value[1].movesetId}`),
+    const pairIds = [selection.value[0].movesetId, selection.value[1].movesetId]
+    const [batchRes, reportsRes, predictRes] = await Promise.all([
+      api.post('/movesets/batch', { ids: pairIds }),
       api
         .get('/compatibility', {
           params: {
@@ -697,28 +809,45 @@ const runCheck = async () => {
           },
         })
         .catch(() => ({ data: { compatibleCount: 0, incompatibleCount: 0, userVote: null } })),
-      api.get('/compatibility/predict', {
-        params: { movesets: `${selection.value[0].movesetId},${selection.value[1].movesetId}` },
-      }),
+      api.post('/compatibility/predict', { movesets: pairIds, dionysus: usesDionysus.value }),
     ])
 
-    const a = resA.data
-    const b = resB.data
+    const pair = predictRes.data.pairs[0]
+    const [a, b] = pairIds.map((id, i) =>
+      comparisonSide(
+        batchRes.data.movesets.find((m) => m.movesetId === id),
+        i === 0 ? pair.edition1 : pair.edition2
+      )
+    )
+    if (!a || !b) throw new Error('Moveset not found')
     reports.value = reportsRes.data
 
-    // The predict endpoint is the source of truth for which hooks/articles conflict and the overall severity.
-    // Message text is built here from data already in `a`/`b`.
-    const pair = predictRes.data.pairs[0]
     const conflictingHookIds = new Set(pair.conflictingHookIds)
     const conflictingArticleIds = new Set(pair.conflictingArticleIds)
+    const conflictingConstants = new Set((pair.conflictingConstants ?? []).map((c) => c.value))
 
     const issues = []
+
+    for (const value of conflictingConstants) {
+      issues.push({
+        severity: 'warning',
+        message: `Both movesets use global constant ${formatOffset(value)}. This could lead to unexpected functionality.`,
+      })
+    }
 
     for (const hookId of conflictingHookIds) {
       const mhA = (a.movesetHooks ?? []).find((h) => h.hook.hookId === hookId)
       if (!mhA) continue
       const sid = mhA.hook.hookableStatusId
-      if (sid === HookableStatus.MoreThanOnce) {
+      const slotHookClash = (pair.conflictingHooks ?? []).some(
+        (h) => h.hookId === hookId && h.slotHookClash
+      )
+      if (slotHookClash) {
+        issues.push({
+          severity: 'incompatible',
+          message: `One moveset hooks ${formatOffset(mhA.hook.offset)} for its own fighter through Dionysus and the other hooks the same function for every fighter. The game will crash at boot.`,
+        })
+      } else if (sid === HookableStatus.MoreThanOnce) {
         issues.push({
           severity: 'warning',
           message: `Both movesets use hook ${formatOffset(mhA.hook.offset)}. This hook supports multiple uses, but too many at the same offset may still cause issues.`,
@@ -741,7 +870,15 @@ const runCheck = async () => {
     for (const articleId of conflictingArticleIds) {
       const maA = (a.movesetArticles ?? []).find((art) => art.article.articleId === articleId)
       if (!maA) continue
-      if (sameChar) {
+      const sameModdedName = (pair.conflictingArticles ?? []).some(
+        (x) => x.articleId === articleId && x.sameModdedName
+      )
+      if (sameModdedName) {
+        issues.push({
+          severity: 'incompatible',
+          message: `Both movesets are Dionysus fighters built on ${a.vanillaChar?.displayName ?? 'the same character'} and name a cloned article "${maA.article.moddedName}". Whichever loads second will not be able to spawn it.`,
+        })
+      } else if (sameChar) {
         issues.push({
           severity: 'incompatible',
           message: `Both movesets are on ${a.vanillaChar?.displayName ?? 'the same character'} and clone the same article (${maA.article.vanillaCharInternalName}_${maA.article.articleName}). The article will not work correctly.`,
@@ -754,7 +891,39 @@ const runCheck = async () => {
       }
     }
 
-    result.value = { issues, a, b, conflictingHookIds, conflictingArticleIds }
+    if (pair.slotConflict) {
+      const char = a.vanillaChar?.displayName ?? 'the same character'
+      const nameOf = (m) => m.moddedCharName
+      const rangeOf = (m) => formatSlotRange(m.slotsStart, m.slotsEnd)
+      if (pair.slotConflict === SlotConflict.Fixed) {
+        issues.push({
+          severity: 'incompatible',
+          message: `Both movesets are on ${char} with overlapping slots (${rangeOf(a)} and ${rangeOf(b)}) and neither can be moved to other slots. They cannot be installed together.`,
+        })
+      } else {
+        const [fixed, movable] = a.isSlottable === false ? [a, b] : [b, a]
+        issues.push({
+          severity: 'warning',
+          message: `${nameOf(fixed)} only works on ${rangeOf(fixed)} on ${char}, which overlaps ${nameOf(movable)}. Move ${nameOf(movable)} to other slots.`,
+        })
+      }
+    }
+
+    if (pair.globalOpff === GlobalOpff.Both) {
+      issues.push({
+        severity: 'warning',
+        message:
+          'Both movesets use a global OPFF. Each runs for every fighter in the match, so they may interfere with each other.',
+      })
+    } else if (pair.globalOpff === GlobalOpff.One) {
+      const [withOpff, other] = a.hasGlobalOpff ? [a, b] : [b, a]
+      issues.push({
+        severity: 'note',
+        message: `${withOpff.moddedCharName} uses a global OPFF, which runs for every fighter in the match, including ${other.moddedCharName}.`,
+      })
+    }
+
+    result.value = { issues, a, b, conflictingHookIds, conflictingArticleIds, conflictingConstants }
   } catch {
     result.value = {
       issues: [{ severity: 'error', message: 'Failed to load moveset data. Please try again.' }],
@@ -762,11 +931,25 @@ const runCheck = async () => {
       b: null,
       conflictingHookIds: new Set(),
       conflictingArticleIds: new Set(),
+      conflictingConstants: new Set(),
     }
   } finally {
     checking.value = false
   }
 }
+
+watch(usesDionysus, (value) => {
+  try {
+    localStorage.setItem(DIONYSUS_KEY, value ? '1' : '0')
+  } catch {
+    // Storage unavailable
+  }
+  if (mode.value === 'check') {
+    if (selection.value.length >= 2) syncCheckMode()
+  } else if (groupReview.value.open) {
+    startGroupReview()
+  }
+})
 
 // Reacts to the selection in check mode:
 // 1 -> nothing
@@ -1018,8 +1201,19 @@ onMounted(async () => {
 /* Mode switch and group bar */
 .mode-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-bottom: 14px;
+}
+
+.mode-row__dionysus {
+  flex: none;
+  margin-left: 8px;
+}
+
+.compare-edition {
+  flex: none;
 }
 
 .group-bar {
@@ -1271,14 +1465,17 @@ onMounted(async () => {
   min-width: 0;
 }
 .compare-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 3px;
 }
 .compare-header strong {
+  min-width: 0;
   font-size: 1em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
 }
 .compare-subtitle {
   font-size: 0.75em;
@@ -1459,7 +1656,8 @@ onMounted(async () => {
 .issue-item--warning {
   --tone: var(--warn);
 }
-.issue-item--error {
+.issue-item--error,
+.issue-item--note {
   --tone: var(--tx-3);
 }
 

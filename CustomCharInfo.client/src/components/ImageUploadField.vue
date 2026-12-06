@@ -46,6 +46,7 @@
 <script setup>
 import { ref, computed, onBeforeUnmount } from 'vue'
 import StatusTag from '@/components/StatusTag.vue'
+import { droppedUrl } from '@/services/dropData'
 
 const props = defineProps({
   modelValue: { type: [String, File], default: '' },
@@ -156,7 +157,12 @@ const handleFileChange = (e) => {
 const handleDrop = (e) => {
   isDragging.value = false
   const file = e.dataTransfer?.files?.[0]
-  processFile(file)
+  if (file) {
+    processFile(file)
+    return
+  }
+  const url = droppedUrl(e.dataTransfer)
+  if (url) handleUrlInput(url)
 }
 
 const handleUrlInput = (val) => {

@@ -94,6 +94,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '@/services/api'
 import seriesIconUnknown from '@/assets/series_icon_unknown.png'
 import { ItemType, AcceptanceState, PENDING_ADMIN_STATES, PENDING_USER_STATES } from '@/globals'
@@ -120,6 +121,8 @@ const notesErrors = reactive({})
 const submitting = reactive({})
 const submitted = reactive({})
 
+const route = useRoute()
+
 const currentState = computed(() =>
   selected.value ? (latestStateBySeries[selected.value.seriesId] ?? null) : null
 )
@@ -143,6 +146,9 @@ onMounted(async () => {
     for (const [sid, stateId] of latestStatesByItem(logsRes.data, ItemType.Series)) {
       latestStateBySeries[sid] = stateId
     }
+
+    const wanted = mySeries.value.find((s) => s.seriesId === Number(route.query.series))
+    if (wanted) select(wanted)
   } catch (err) {
     console.error('Failed to load series data:', err)
   } finally {

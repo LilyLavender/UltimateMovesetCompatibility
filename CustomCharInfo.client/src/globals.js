@@ -77,6 +77,7 @@ export const ReleaseState = Object.freeze({
   PendingUpdate: 3,
   OpenBeta: 4,
   Deprecated: 5,
+  Canceled: 6,
 })
 
 // Display names as stored in the lookup table.
@@ -87,6 +88,7 @@ export const RELEASE_STATE_NAMES = Object.freeze({
   [ReleaseState.PendingUpdate]: 'Pending Update',
   [ReleaseState.OpenBeta]: 'Open Beta',
   [ReleaseState.Deprecated]: 'Deprecated',
+  [ReleaseState.Canceled]: 'Canceled',
 })
 
 // Mirrors HookableStatus.HookableStatusId server-side (seeded in HookableStatus lookup table)
@@ -124,6 +126,75 @@ export const ContributionRole = Object.freeze({
   Effects: 6,
   ConceptDesign: 7,
   Other: 8,
+})
+
+export const FundingSource = Object.freeze({
+  Manual: 1,
+  Kofi: 2,
+})
+
+export const FUNDING_SOURCE_NAMES = Object.freeze({
+  [FundingSource.Manual]: 'Manual',
+  [FundingSource.Kofi]: 'Ko-fi',
+})
+
+export const KofiStatus = Object.freeze({
+  Pending: 1,
+  Counted: 2,
+  Dismissed: 3,
+})
+
+export const KOFI_STATUS_NAMES = Object.freeze({
+  [KofiStatus.Pending]: 'Pending',
+  [KofiStatus.Counted]: 'Counted',
+  [KofiStatus.Dismissed]: 'Dismissed',
+})
+
+export const MediaKind = Object.freeze({
+  Image: 1,
+  Video: 2,
+})
+
+export const GALLERY_LIMITS = Object.freeze({
+  maxItems: 50,
+  maxBytes: 5 * 1024 * 1024,
+  maxDescription: 200,
+})
+
+export const DionysusMode = Object.freeze({
+  NonDionysusOnly: 1,
+  DionysusOnly: 2,
+  Both: 3,
+})
+
+export const DIONYSUS_MODE_NAMES = Object.freeze({
+  [DionysusMode.NonDionysusOnly]: 'Works without Dionysus only',
+  [DionysusMode.DionysusOnly]: 'Works with Dionysus only',
+  [DionysusMode.Both]: 'Has both releases',
+})
+
+export const Edition = Object.freeze({
+  Both: 0,
+  NonDionysusOnly: 1,
+  DionysusOnly: 2,
+})
+
+export const EDITION_NAMES = Object.freeze({
+  [Edition.Both]: 'Both releases',
+  [Edition.NonDionysusOnly]: 'Non-Dionysus only',
+  [Edition.DionysusOnly]: 'Dionysus only',
+})
+
+export const ConstantKind = Object.freeze({
+  Flag: 1,
+  Int: 2,
+  Float: 3,
+})
+
+export const CONSTANT_KIND_NAMES = Object.freeze({
+  [ConstantKind.Flag]: 'Flag',
+  [ConstantKind.Int]: 'Int',
+  [ConstantKind.Float]: 'Float',
 })
 
 export const CONTRIBUTION_ROLE_NAMES = Object.freeze({

@@ -1,10 +1,5 @@
 import api from '@/services/api'
-import {
-  ItemType,
-  BLOCKED_ACCEPTANCE_STATES,
-  PENDING_ADMIN_STATES,
-  PENDING_USER_STATES,
-} from '@/globals'
+import { ItemType, BLOCKED_ACCEPTANCE_STATES, PENDING_USER_STATES } from '@/globals'
 import { isAdmin as isAdminUser } from '@/navigation'
 
 // Redirects to ErrorPage with the given status/reason/extra.
@@ -139,8 +134,7 @@ export function createMovesetOwnerGuard() {
   }
 }
 
-// Series edit page. Allowed when the series is pending the user's own edit, when an admin is
-// reviewing it, or when the requester is credited on or edits a moveset in the series.
+// Series edit page. Mirrors what PUT series accepts: always admin, anyone else only when the series is back to the user for editing
 export function createSeriesEditGuard() {
   return async (to, from, next) => {
     const seriesId = parseInt(to.params.seriesId)
@@ -155,8 +149,8 @@ export function createSeriesEditGuard() {
       const latestLog = await getLatestLog(ItemType.Series, (item) => item?.seriesId === seriesId)
       const stateId = latestLog?.acceptanceState?.acceptanceStateId
 
+      if (isAdminUser(user)) return next()
       if (PENDING_USER_STATES.includes(stateId)) return next()
-      if (PENDING_ADMIN_STATES.includes(stateId) && isAdminUser(user)) return next()
 
       // The series detail endpoint reports whether the requester is credited on or edits a
       // moveset in it. It answers 403 or 404 to strangers of a series with no public movesets.
@@ -167,7 +161,9 @@ export function createSeriesEditGuard() {
         if (err.response?.status === 403 || err.response?.status === 404) return denyForbidden()
         throw err
       }
-      if (series.userOwnsMoveset) return next()
+      if (series.userOwnsMoveset) {
+        return next({ name: 'RequestEditSeries', query: { series: seriesId } })
+      }
 
       return denyForbidden('Only modders of movesets in this series can edit it.')
     } catch (err) {
