@@ -321,7 +321,11 @@
         @dragleave="galleryDragging = false"
         @drop="onGalleryDrop"
       >
-        <MovesetGalleryEditor ref="galleryEditor" v-model="form.gallery" />
+        <MovesetGalleryEditor
+          ref="galleryEditor"
+          v-model="form.gallery"
+          :mod-page-url="form.modPageUrl ?? ''"
+        />
       </FormSection>
 
       <!-- Plugins (only available once the moveset exists) -->

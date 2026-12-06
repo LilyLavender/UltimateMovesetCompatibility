@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { modIdFromUrl, lastUpdateFromMod, fetchModLastUpdate } from '@/services/gamebanana'
+import {
+  modIdFromUrl,
+  lastUpdateFromMod,
+  fetchModLastUpdate,
+  screenshotsFromMod,
+  fetchModScreenshots,
+} from '@/services/gamebanana'
 
 const at = (seconds) => new Date(seconds * 1000)
 
@@ -60,6 +66,55 @@ describe('fetchModLastUpdate', () => {
       await fetchModLastUpdate(42, async () => {
         throw new Error('offline')
       })
+    ).toBeNull()
+  })
+})
+
+describe('screenshotsFromMod', () => {
+  const base = 'https://images.gamebanana.com/img/ss/mods'
+
+  it('builds the full image, the thumbnail, and the caption', () => {
+    const mod = {
+      _aPreviewMedia: {
+        _aImages: [
+          { _sBaseUrl: base, _sFile: 'a.jpg', _sFile530: '530-90_a.jpg', _sCaption: 'Side B' },
+          { _sBaseUrl: base, _sFile: 'b.jpg', _sFile220: '220-90_b.jpg' },
+          { _sBaseUrl: base, _sFile: 'c.jpg' },
+        ],
+      },
+    }
+    expect(screenshotsFromMod(mod)).toEqual([
+      { url: `${base}/a.jpg`, thumbUrl: `${base}/530-90_a.jpg`, caption: 'Side B' },
+      { url: `${base}/b.jpg`, thumbUrl: `${base}/220-90_b.jpg`, caption: '' },
+      { url: `${base}/c.jpg`, thumbUrl: `${base}/c.jpg`, caption: '' },
+    ])
+  })
+
+  it('is empty for a mod with no preview media', () => {
+    expect(screenshotsFromMod({ _aPreviewMedia: null })).toEqual([])
+    expect(screenshotsFromMod(null)).toEqual([])
+  })
+})
+
+describe('fetchModScreenshots', () => {
+  it('asks for the preview media of the mod', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        _aPreviewMedia: { _aImages: [{ _sBaseUrl: 'https://i.example', _sFile: 'a.jpg' }] },
+      }),
+    })
+
+    const shots = await fetchModScreenshots(42, fetchImpl)
+
+    expect(fetchImpl.mock.calls[0][0]).toContain('/Mod/42?_csvProperties=_aPreviewMedia')
+    expect(shots).toHaveLength(1)
+  })
+
+  it('returns null when the mod cannot be read', async () => {
+    expect(await fetchModScreenshots(42, vi.fn().mockResolvedValue({ ok: false }))).toBeNull()
+    expect(
+      await fetchModScreenshots(42, vi.fn().mockRejectedValue(new Error('offline')))
     ).toBeNull()
   })
 })

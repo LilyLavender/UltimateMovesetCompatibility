@@ -29,3 +29,24 @@ export async function fetchModLastUpdate(modId, fetchImpl = fetch) {
     return null
   }
 }
+
+// A mod page's screenshots as { url, thumbUrl, caption }
+export function screenshotsFromMod(mod) {
+  return (mod?._aPreviewMedia?._aImages ?? [])
+    .filter((image) => image._sBaseUrl && image._sFile)
+    .map((image) => ({
+      url: `${image._sBaseUrl}/${image._sFile}`,
+      thumbUrl: `${image._sBaseUrl}/${image._sFile530 ?? image._sFile220 ?? image._sFile}`,
+      caption: image._sCaption ?? '',
+    }))
+}
+
+export async function fetchModScreenshots(modId, fetchImpl = fetch) {
+  try {
+    const res = await fetchImpl(`${API_URL}/Mod/${modId}?_csvProperties=_aPreviewMedia`)
+    if (!res.ok) return null
+    return screenshotsFromMod(await res.json())
+  } catch {
+    return null
+  }
+}

@@ -21,6 +21,18 @@
         >
           {{ adding === MediaKind.Video ? 'Cancel' : 'Add videos' }}
         </AppButton>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          icon="mdi-image-multiple"
+          :disabled="!gameBananaModId || isFull"
+          :title="
+            gameBananaModId ? '' : 'Set a GameBanana mod page link on this moveset to use this.'
+          "
+          @click="pickerOpen = true"
+        >
+          Pull from GameBanana
+        </AppButton>
       </span>
     </div>
 
@@ -137,6 +149,14 @@
       </li>
     </ul>
     <p v-else class="gallery-editor__empty">No images or videos yet.</p>
+
+    <GameBananaImagePicker
+      v-model="pickerOpen"
+      :mod-id="gameBananaModId"
+      :existing-urls="linkedUrls"
+      :remaining="GALLERY_LIMITS.maxItems - items.length"
+      @add="addFromGameBanana"
+    />
   </div>
 </template>
 
@@ -145,13 +165,24 @@ import { ref, computed, onBeforeUnmount } from 'vue'
 import { moveItem } from '@/services/listUtils'
 import { youtubeId, youtubeWatchUrl, youtubeThumbUrl } from '@/services/youtube'
 import { droppedUrl } from '@/services/dropData'
+import { modIdFromUrl } from '@/services/gamebanana'
 import { isStagedFile } from '@/composables/useImageUpload'
 import { MediaKind, GALLERY_LIMITS } from '@/globals'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import GameBananaImagePicker from '@/components/GameBananaImagePicker.vue'
 
 const items = defineModel({ type: Array, default: () => [] })
+const props = defineProps({
+  modPageUrl: { type: String, default: '' },
+})
+
+const gameBananaModId = computed(() => modIdFromUrl(props.modPageUrl))
+const pickerOpen = ref(false)
+const linkedUrls = computed(() =>
+  items.value.map((item) => item.url).filter((url) => !isStagedFile(url))
+)
 
 const maxMegabytes = GALLERY_LIMITS.maxBytes / (1024 * 1024)
 const isFull = computed(() => items.value.length >= GALLERY_LIMITS.maxItems)
@@ -177,7 +208,7 @@ const addAll = (candidates) => {
     if (candidate.skip) skip(candidate.skip)
     else if (items.value.some((item) => item.url === candidate.url)) skip('already in the gallery')
     else if (isFull.value) skip(`over the limit of ${GALLERY_LIMITS.maxItems}`)
-    else items.value.push({ ...candidate, description: '' })
+    else items.value.push({ description: '', ...candidate })
   }
   problem.value = Object.entries(skipped)
     .map(([reason, count]) => `${plural(count, 'item')} left out: ${reason}.`)
@@ -207,6 +238,14 @@ const addDropped = (dataTransfer) => {
   return addAll([id ? { kind: MediaKind.Video, url: youtubeWatchUrl(id) } : imageFromLink(url)])
 }
 defineExpose({ addDropped })
+
+const addFromGameBanana = (shots) =>
+  addAll(
+    shots.map((shot) => ({
+      ...imageFromLink(shot.url),
+      description: (shot.description ?? '').slice(0, GALLERY_LIMITS.maxDescription),
+    }))
+  )
 
 const pickFiles = () => fileInput.value?.click()
 
