@@ -21,10 +21,10 @@
         />
         <p class="month-panel__note">
           <template v-if="funding.fundedThrough">
-            Funded through {{ monthLabel(funding.fundedThrough) }}, thank you.
+            UMC is funded through {{ monthLabel(funding.fundedThrough) }}, thank you!
           </template>
           {{ formatUsd(target.cost - target.covered) }} to go for {{ monthName(target.month) }}.
-          Anything past the goal carries into {{ monthName(nextMonth(target.month)) }}.
+          Anything extra carries into {{ monthName(nextMonth(target.month)) }}.
         </p>
         <AppButton
           v-if="funding.kofiUrl"
@@ -43,7 +43,7 @@
       <div class="prose">
         <p>
           If you have a modder profile on UMC, supporting on Ko-fi can earn you a Supporter badge as a thank you.
-          The badge is optional, if you've supported, DM Lily or include a request in your donation to have it turned on.
+          The badge is optional: if you've supported, DM Lily or include a request in your donation to have it enabled.
           Otherwise, donor names are not shown anywhere on UMC.
         </p>
       </div>

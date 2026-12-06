@@ -11,10 +11,8 @@
         <span class="legend-text">No overlap</span>
         <span class="swatch swatch-overlap" />
         <span class="legend-text">Slot overlap</span>
-        <p class="slot-note">
-          Most movesets allow their slots to be changed, so two movesets sharing a slot range isn't
-          necessarily a dealbreaker.
-        </p>
+        <v-icon class="legend-lock" size="14">mdi-lock</v-icon>
+        <span class="legend-text">Cannot be reslotted</span>
       </div>
       <div class="sort-btns">
         <span class="sort-label">Sort</span>
@@ -472,10 +470,9 @@ onMounted(async () => {
   color: var(--tx-2);
 }
 
-.slot-note {
-  font-size: 12px;
-  color: var(--tx-3);
-  margin: 0 0 0 12px;
+.legend-lock {
+  color: var(--tx-2);
+  margin-left: 8px;
 }
 
 /* Sort buttons */
@@ -494,12 +491,5 @@ onMounted(async () => {
 .char-count {
   color: var(--tx-3);
   font-size: 0.85em;
-}
-
-@media (max-width: 599px) {
-  .slot-note {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
 }
 </style>

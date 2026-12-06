@@ -238,7 +238,7 @@
                 </template>
               </v-tooltip>
             </div>
-            <p v-else class="panel__empty">Doesn't use any functions</p>
+            <p v-else class="panel__empty">Doesn't use any functions!</p>
           </section>
         </div>
       </div>
@@ -295,7 +295,7 @@
               <tr>
                 <th>Offset</th>
                 <th>Hook</th>
-                <th>Why it is used</th>
+                <th>Usage</th>
               </tr>
             </thead>
             <tbody>

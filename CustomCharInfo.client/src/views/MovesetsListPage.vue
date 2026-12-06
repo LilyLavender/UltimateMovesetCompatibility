@@ -16,13 +16,9 @@
       </SubNav>
     </template>
 
-    <p class="table-hint">
-      Every moveset with its slots, release state, functions, articles, and hooks. Scroll sideways
-      for the full width; the character column stays put.
-    </p>
-
     <!-- Each column group has its toggle and, while shown, its filter. Both pairs sit on the right -->
     <div class="table-toolbar">
+      <p class="table-hint">Scroll sideways for more columns, or download as a CSV.</p>
       <div class="table-toolbar__group">
         <AppButton
           size="sm"
@@ -388,7 +384,7 @@ function downloadCSV() {
 
 <style scoped>
 .table-hint {
-  margin: 0 0 14px;
+  margin: 0 auto 0 0;
   color: var(--tx-3);
   font-size: 13px;
 }
@@ -396,6 +392,7 @@ function downloadCSV() {
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px 24px;
   margin-bottom: 14px;

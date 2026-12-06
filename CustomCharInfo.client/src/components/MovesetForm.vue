@@ -7,7 +7,7 @@
     <p v-if="!isEditMode" class="form-intro">
       Not sure whether it's time?
       <router-link to="/moveset-submission-guide" target="_blank">
-        Read when a moveset should be submitted.
+        Read up on when a moveset should be submitted.
       </router-link>
     </p>
 
@@ -254,7 +254,7 @@
           <div class="check-item">
             <v-checkbox v-model="form.privateModder" label="Hide modder info" hide-details />
             <p class="check-hint">
-              Hides the modder name from submissions. Only applies while the moveset is private.
+              Hides the modder name from submissions. Only applies if the moveset is private.
             </p>
           </div>
         </div>

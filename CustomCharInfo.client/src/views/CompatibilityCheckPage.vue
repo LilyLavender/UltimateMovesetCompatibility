@@ -25,12 +25,10 @@
       </div>
 
       <p v-if="mode === 'check'" class="subtitle">
-        Click two movesets to check if they work together, or select up to {{ MAX_PREVIEW }} to
-        compare every pair at once.
+        Click two movesets to check if they work together. Up to {{ MAX_PREVIEW }} can be checked at once.
       </p>
       <p v-else class="subtitle">
-        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as
-        compatible with each other in one go.
+        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as compatible with each other in one go.
       </p>
 
       <!-- Group selection bar -->
