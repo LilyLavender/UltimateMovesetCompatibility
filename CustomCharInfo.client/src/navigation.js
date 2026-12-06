@@ -179,6 +179,17 @@ export const adminTiles = [
         description: 'Everything blocked from public view.',
       },
       {
+        label: 'Compatibility votes',
+        to: { name: 'CompatibilityVotes' },
+        icon: 'mdi-vote',
+        description: 'View and manage user-submitted compatibility votes.',
+      },
+    ],
+  },
+  {
+    group: 'Home page',
+    items: [
+      {
         label: 'Admin picks',
         to: { name: 'AdminPicks' },
         icon: 'mdi-star',
@@ -197,55 +208,18 @@ export const adminTiles = [
         description: 'Order the upcoming releases on the home page.',
       },
       {
-        label: 'Compatibility votes',
-        to: { name: 'CompatibilityVotes' },
-        icon: 'mdi-vote',
-        description: 'View and manage user-submitted compatibility votes.',
-      },
-      {
-        label: 'Moveset views',
-        to: { name: 'MovesetViews' },
-        icon: 'mdi-eye',
-        description: 'Movesets ranked by page views.',
-      },
-      {
-        label: 'Funding',
-        to: { name: 'FundingAdmin' },
-        icon: 'mdi-cash-multiple',
-        description: 'Manage Ko-Fi integration & goals.',
-        badge: 'pendingKofi',
-      },
-      {
-        label: 'Delete movesets',
-        to: { name: 'MovesetDeleteManager' },
-        icon: 'mdi-delete-sweep',
-        description: 'Remove a moveset.',
-      },
-    ],
-  },
-  {
-    group: 'Content',
-    items: [
-      {
-        label: 'Add blog post',
-        to: { name: 'AddBlogPost' },
-        icon: 'mdi-post',
-        description: 'Write and publish blog posts.',
-      },
-      {
         label: 'Banner images',
         to: { name: 'BannerImageManager' },
         icon: 'mdi-image-multiple',
         description: 'Manage the home page hero collage.',
       },
+    ],
+  },
+  {
+    group: 'Plugins',
+    items: [
       {
-        label: 'Game versions',
-        to: { name: 'GameVersions' },
-        icon: 'mdi-update',
-        description: 'Add a game version and shift hook offsets.',
-      },
-      {
-        label: 'All plugins',
+        label: 'Plugins',
         to: { name: 'AllPlugins' },
         icon: 'mdi-puzzle',
         description: 'View and manage registered plugins.',
@@ -259,10 +233,10 @@ export const adminTiles = [
     ],
   },
   {
-    group: 'Users and maintenance',
+    group: 'Users',
     items: [
       {
-        label: 'All users',
+        label: 'Users',
         to: { name: 'UserList' },
         icon: 'mdi-account-group',
         description: 'Roles, modder links, and log-in history.',
@@ -274,16 +248,52 @@ export const adminTiles = [
         description: 'Generate a reset link for a user.',
       },
       {
+        label: 'Notification simulator',
+        to: { name: 'NotificationSimulator' },
+        icon: 'mdi-bell-cog',
+        description: 'Preview the notifications a user would see.',
+      },
+    ],
+  },
+  {
+    group: 'Misc',
+    items: [
+      {
+        label: 'Game versions',
+        to: { name: 'GameVersions' },
+        icon: 'mdi-update',
+        description: 'Add a game version and shift hook offsets.',
+      },
+      {
+        label: 'Funding',
+        to: { name: 'FundingAdmin' },
+        icon: 'mdi-cash-multiple',
+        description: 'Manage Ko-Fi integration & goals.',
+        badge: 'pendingKofi',
+      },
+      {
+        label: 'Add blog post',
+        to: { name: 'AddBlogPost' },
+        icon: 'mdi-post',
+        description: 'Write and publish blog posts.',
+      },
+      {
+        label: 'Moveset views',
+        to: { name: 'MovesetViews' },
+        icon: 'mdi-eye',
+        description: 'Movesets ranked by page views.',
+      },
+      {
         label: 'Image garbage collector',
         to: { name: 'ImageGarbageCollector' },
         icon: 'mdi-image-remove',
         description: 'Find and delete unreferenced images.',
       },
       {
-        label: 'Notification simulator',
-        to: { name: 'NotificationSimulator' },
-        icon: 'mdi-bell-cog',
-        description: 'Preview the notifications a user would see.',
+        label: 'Delete movesets',
+        to: { name: 'MovesetDeleteManager' },
+        icon: 'mdi-delete-sweep',
+        description: 'Remove a moveset.',
       },
     ],
   },
