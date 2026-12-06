@@ -6,177 +6,242 @@
     back-label="Admin portal"
     lede="Set what UMC costs each month and record what comes in. Money pays the start month first, then each month after it in order. Visitors only ever see totals."
   >
-    <!-- Settings -->
-    <SectionHeading title="Settings" />
+    <div class="pair">
+      <div class="pair__col">
+        <!-- Monthly cost -->
+        <SectionHeading title="Monthly cost" />
+        <section class="panel form-row">
+          <LabeledField label="From month" required hint="As YYYY-MM." class="form-row__month">
+            <v-text-field
+              v-model="costForm.month"
+              placeholder="2026-12"
+              class="mono-input"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <LabeledField label="Cost per month (USD)" required class="form-row__amount">
+            <v-text-field
+              v-model="costForm.amount"
+              type="number"
+              min="0"
+              step="0.01"
+              prefix="$"
+              class="mono-input"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <AppButton icon="mdi-plus" :busy="savingCost" @click="saveCost">
+            Change cost from this month
+          </AppButton>
+        </section>
+        <Skeleton v-if="loading" variant="text" :count="3" />
+        <p v-else-if="!costs.length" class="muted table-note">No monthly cost set yet.</p>
+        <TableScroll v-else class="reveal" min-width="420px">
+          <v-table density="comfortable">
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>Cost per month</th>
+                <th class="text-right"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cost in costs" :key="cost.fundingMonthlyCostId">
+                <td>{{ monthLabel(cost.effectiveMonth) }}</td>
+                <td class="mono">{{ formatUsd(cost.amountUsd) }}</td>
+                <td class="text-right">
+                  <AppButton
+                    variant="danger"
+                    size="sm"
+                    icon="mdi-delete"
+                    aria-label="Delete this cost"
+                    @click="askDeleteCost(cost)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </TableScroll>
+      </div>
+      <div class="pair__col">
+        <!-- Settings -->
+        <SectionHeading title="Settings" />
+        <section class="panel form-row">
+          <LabeledField
+            label="Start month"
+            hint="As YYYY-MM. Leave empty to turn funding off everywhere."
+            class="form-row__month"
+          >
+            <v-text-field
+              v-model="settings.startMonth"
+              placeholder="2026-12"
+              class="mono-input"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <LabeledField label="Ko-fi link" class="form-row__wide">
+            <v-text-field
+              v-model="settings.kofiUrl"
+              placeholder="https://ko-fi.com/..."
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <AppButton
+            variant="primary"
+            icon="mdi-check"
+            :busy="savingSettings"
+            @click="saveSettings"
+          >
+            Save settings
+          </AppButton>
+        </section>
+      </div>
+    </div>
+
+    <div class="pair">
+      <div class="pair__col">
+        <!-- Entries -->
+        <SectionHeading title="Money received" :count="entries.length" />
+        <section class="panel form-row">
+          <LabeledField label="Received on" required class="form-row__date">
+            <v-text-field
+              v-model="entryForm.receivedOn"
+              type="date"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <LabeledField label="Amount (USD)" required class="form-row__amount">
+            <v-text-field
+              v-model="entryForm.amount"
+              type="number"
+              min="0"
+              step="0.01"
+              prefix="$"
+              class="mono-input"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <LabeledField label="Note" hint="Only admins see this." class="form-row__wide">
+            <v-text-field
+              v-model="entryForm.note"
+              maxlength="255"
+              density="comfortable"
+              hide-details
+            />
+          </LabeledField>
+          <AppButton
+            variant="primary"
+            :icon="editingId ? 'mdi-check' : 'mdi-plus'"
+            :busy="savingEntry"
+            @click="saveEntry"
+          >
+            {{ editingId ? 'Save entry' : 'Add entry' }}
+          </AppButton>
+          <AppButton v-if="editingId" variant="ghost" @click="resetEntryForm">Cancel</AppButton>
+        </section>
+        <Skeleton v-if="loading" variant="text" :count="3" />
+        <p v-else-if="!entries.length" class="muted table-note">Nothing recorded yet.</p>
+        <template v-else>
+          <TableScroll class="reveal" min-width="640px">
+            <v-table density="comfortable">
+              <thead>
+                <tr>
+                  <th>Received</th>
+                  <th>Amount</th>
+                  <th>Note</th>
+                  <th>Source</th>
+                  <th class="text-right"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="entry in entries"
+                  :key="entry.fundingEntryId"
+                  :class="{ 'row--editing': entry.fundingEntryId === editingId }"
+                >
+                  <td>{{ formatDate(entry.receivedOn) }}</td>
+                  <td class="mono">{{ formatUsd(entry.amountUsd) }}</td>
+                  <td class="muted">{{ entry.note }}</td>
+                  <td>{{ FUNDING_SOURCE_NAMES[entry.source] ?? '' }}</td>
+                  <td class="text-right row-actions">
+                    <AppButton
+                      variant="ghost"
+                      size="sm"
+                      icon="mdi-pencil"
+                      aria-label="Edit this entry"
+                      @click="editEntry(entry)"
+                    />
+                    <AppButton
+                      variant="danger"
+                      size="sm"
+                      icon="mdi-delete"
+                      aria-label="Delete this entry"
+                      @click="askDeleteEntry(entry)"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+          </TableScroll>
+        </template>
+      </div>
+      <div class="pair__col">
+        <!-- Ko-fi inbox -->
+        <SectionHeading title="From Ko-fi" />
+        <KofiInbox ref="kofiInbox" @changed="reload" />
+      </div>
+    </div>
+
+    <!-- Supporter badges -->
+    <SectionHeading title="Supporters" :count="supporters.length" />
     <section class="panel form-row">
       <LabeledField
-        label="Start month"
-        hint="As YYYY-MM. Leave empty to turn funding off everywhere."
-        class="form-row__month"
+        label="Modder profile"
+        hint="Gives the profile a Supporter badge."
+        class="form-row__wide"
       >
-        <v-text-field
-          v-model="settings.startMonth"
-          placeholder="2026-12"
-          class="mono-input"
+        <v-autocomplete
+          v-model="supporterToAdd"
+          :items="supporterCandidates"
+          item-title="name"
+          item-value="modderId"
+          placeholder="Search by name"
           density="comfortable"
           hide-details
+          clearable
         />
-      </LabeledField>
-      <LabeledField label="Ko-fi link" class="form-row__wide">
-        <v-text-field
-          v-model="settings.kofiUrl"
-          placeholder="https://ko-fi.com/..."
-          density="comfortable"
-          hide-details
-        />
-      </LabeledField>
-      <AppButton variant="primary" icon="mdi-check" :busy="savingSettings" @click="saveSettings">
-        Save settings
-      </AppButton>
-    </section>
-
-    <!-- Monthly cost -->
-    <SectionHeading title="Monthly cost" />
-    <section class="panel form-row">
-      <LabeledField label="From month" required hint="As YYYY-MM." class="form-row__month">
-        <v-text-field
-          v-model="costForm.month"
-          placeholder="2026-12"
-          class="mono-input"
-          density="comfortable"
-          hide-details
-        />
-      </LabeledField>
-      <LabeledField label="Cost per month (USD)" required class="form-row__amount">
-        <v-text-field
-          v-model="costForm.amount"
-          type="number"
-          min="0"
-          step="0.01"
-          prefix="$"
-          class="mono-input"
-          density="comfortable"
-          hide-details
-        />
-      </LabeledField>
-      <AppButton icon="mdi-plus" :busy="savingCost" @click="saveCost">
-        Change cost from this month
-      </AppButton>
-    </section>
-    <Skeleton v-if="loading" variant="text" :count="3" />
-    <p v-else-if="!costs.length" class="muted table-note">No monthly cost set yet.</p>
-    <TableScroll v-else class="reveal" min-width="420px">
-      <v-table density="comfortable">
-        <thead>
-          <tr>
-            <th>From</th>
-            <th>Cost per month</th>
-            <th class="text-right"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="cost in costs" :key="cost.fundingMonthlyCostId">
-            <td>{{ monthLabel(cost.effectiveMonth) }}</td>
-            <td class="mono">{{ formatUsd(cost.amountUsd) }}</td>
-            <td class="text-right">
-              <AppButton
-                variant="danger"
-                size="sm"
-                icon="mdi-delete"
-                aria-label="Delete this cost"
-                @click="askDeleteCost(cost)"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-    </TableScroll>
-
-    <!-- Ko-fi inbox -->
-    <SectionHeading title="From Ko-fi" />
-    <KofiInbox ref="kofiInbox" @changed="reload" />
-
-    <!-- Entries -->
-    <SectionHeading title="Money received" :count="entries.length" />
-    <section class="panel form-row">
-      <LabeledField label="Received on" required class="form-row__date">
-        <v-text-field
-          v-model="entryForm.receivedOn"
-          type="date"
-          density="comfortable"
-          hide-details
-        />
-      </LabeledField>
-      <LabeledField label="Amount (USD)" required class="form-row__amount">
-        <v-text-field
-          v-model="entryForm.amount"
-          type="number"
-          min="0"
-          step="0.01"
-          prefix="$"
-          class="mono-input"
-          density="comfortable"
-          hide-details
-        />
-      </LabeledField>
-      <LabeledField label="Note" hint="Only admins see this." class="form-row__wide">
-        <v-text-field v-model="entryForm.note" maxlength="255" density="comfortable" hide-details />
       </LabeledField>
       <AppButton
-        variant="primary"
-        :icon="editingId ? 'mdi-check' : 'mdi-plus'"
-        :busy="savingEntry"
-        @click="saveEntry"
+        icon="mdi-heart-plus"
+        :busy="savingSupporter"
+        :disabled="!supporterToAdd"
+        @click="addSupporter"
       >
-        {{ editingId ? 'Save entry' : 'Add entry' }}
+        Add supporter
       </AppButton>
-      <AppButton v-if="editingId" variant="ghost" @click="resetEntryForm">Cancel</AppButton>
     </section>
-    <Skeleton v-if="loading" variant="text" :count="3" />
-    <p v-else-if="!entries.length" class="muted table-note">Nothing recorded yet.</p>
-    <template v-else>
-      <TableScroll class="reveal" min-width="640px">
-        <v-table density="comfortable">
-          <thead>
-            <tr>
-              <th>Received</th>
-              <th>Amount</th>
-              <th>Note</th>
-              <th>Source</th>
-              <th class="text-right"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="entry in entries"
-              :key="entry.fundingEntryId"
-              :class="{ 'row--editing': entry.fundingEntryId === editingId }"
-            >
-              <td>{{ formatDate(entry.receivedOn) }}</td>
-              <td class="mono">{{ formatUsd(entry.amountUsd) }}</td>
-              <td class="muted">{{ entry.note }}</td>
-              <td>{{ FUNDING_SOURCE_NAMES[entry.source] ?? '' }}</td>
-              <td class="text-right row-actions">
-                <AppButton
-                  variant="ghost"
-                  size="sm"
-                  icon="mdi-pencil"
-                  aria-label="Edit this entry"
-                  @click="editEntry(entry)"
-                />
-                <AppButton
-                  variant="danger"
-                  size="sm"
-                  icon="mdi-delete"
-                  aria-label="Delete this entry"
-                  @click="askDeleteEntry(entry)"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </v-table>
-      </TableScroll>
-    </template>
+    <Skeleton v-if="loading" variant="text" :count="2" />
+    <p v-else-if="!supporters.length" class="muted table-note">No profile has the badge yet.</p>
+    <ul v-else class="supporters reveal">
+      <li v-for="modder in supporters" :key="modder.modderId" class="supporters__item">
+        <router-link :to="{ name: 'ModderDetail', params: { id: modder.modderId } }">
+          {{ modder.name }}
+        </router-link>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          icon="mdi-close"
+          :aria-label="`Remove the badge from ${modder.name}`"
+          @click="setSupporter(modder.modderId, false)"
+        />
+      </li>
+    </ul>
 
     <!-- Public readout -->
     <SectionHeading title="What visitors see" />
@@ -205,7 +270,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { format } from 'date-fns'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
@@ -245,6 +310,32 @@ const formatDate = (dateOnly) => format(dateOnlyStringToLocalDate(dateOnly), 'PP
 const readAmount = (text) => {
   const value = Number(text)
   return text !== '' && text != null && value > 0 ? value : null
+}
+
+const modders = ref([])
+const supporterToAdd = ref(null)
+const savingSupporter = ref(false)
+const byName = (a, b) => (a.name ?? '').localeCompare(b.name ?? '')
+const supporters = computed(() => modders.value.filter((m) => m.isSupporter).sort(byName))
+const supporterCandidates = computed(() => modders.value.filter((m) => !m.isSupporter).sort(byName))
+
+const setSupporter = async (modderId, isSupporter) => {
+  savingSupporter.value = true
+  try {
+    await api.put(`/funding/admin/supporters/${modderId}`, { isSupporter })
+    const modder = modders.value.find((m) => m.modderId === modderId)
+    if (modder) modder.isSupporter = isSupporter
+    notify.success(isSupporter ? 'Supporter badge added.' : 'Supporter badge removed.')
+  } catch (err) {
+    notify.error('Could not change the supporter badge.', err)
+  } finally {
+    savingSupporter.value = false
+  }
+}
+
+const addSupporter = async () => {
+  await setSupporter(supporterToAdd.value, true)
+  supporterToAdd.value = null
 }
 
 const loadAll = async () => {
@@ -394,6 +485,7 @@ const confirmDelete = async () => {
 onMounted(async () => {
   try {
     await loadAll()
+    modders.value = (await api.get('/modders')).data
   } catch (err) {
     notify.error('Failed to load funding.', err)
   } finally {
@@ -403,6 +495,19 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  align-items: start;
+}
+
+@media (max-width: 1199px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .form-row {
   display: flex;
   align-items: flex-start;
@@ -442,6 +547,24 @@ onMounted(async () => {
 
 .row-actions .btn + .btn {
   margin-left: 6px;
+}
+
+.supporters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.supporters__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
 }
 
 .row--editing td {

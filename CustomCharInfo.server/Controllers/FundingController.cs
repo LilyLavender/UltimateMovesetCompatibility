@@ -146,6 +146,21 @@ namespace CustomCharInfo.server.Controllers
             return NoContent();
         }
 
+        // Turns a modder profile's Supporter badge on/off
+        [HttpPut("admin/supporters/{modderId}")]
+        [Authorize]
+        public async Task<IActionResult> PutSupporter(int modderId, [FromBody] SupporterDto dto)
+        {
+            if (!await IsAdminAsync()) return Forbid();
+
+            var modder = await _context.Modders.FindAsync(modderId);
+            if (modder == null) return NotFound();
+
+            modder.IsSupporter = dto.IsSupporter;
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
         [HttpGet("admin/entries")]
         [Authorize]
         public async Task<IActionResult> GetEntries()

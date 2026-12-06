@@ -37,9 +37,16 @@
       </section>
 
       <SectionHeading title="Month by month" />
-      <FundingMonthsTable class="reveal" :months="funding.months" />
+      <FundingMonthsTable class="reveal" :months="funding.months" :limit="5" />
 
-      <p class="totals-note">Donor names are not shown anywhere on UMC.</p>
+      <SectionHeading title="Supporter badge" />
+      <div class="prose">
+        <p>
+          If you have a modder profile on UMC, supporting on Ko-fi can earn you a Supporter badge as a thank you.
+          The badge is optional, if you've supported, DM Lily or include a request in your donation to have it turned on.
+          Otherwise, donor names are not shown anywhere on UMC.
+        </p>
+      </div>
     </template>
   </PageShell>
 </template>

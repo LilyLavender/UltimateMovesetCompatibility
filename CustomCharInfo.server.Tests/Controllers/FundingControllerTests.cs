@@ -122,6 +122,22 @@ namespace CustomCharInfo.server.Tests.Controllers
         }
 
         [Fact]
+        public async Task PutSupporter_TogglesTheBadge_ForAdminsOnly()
+        {
+            SeedData.AddModder(_db.Context, 7, "modder-1", "Modder");
+            var admin = CreateController("admin-1");
+
+            Assert.IsType<ForbidResult>(await CreateController("modder-1").PutSupporter(7, new SupporterDto { IsSupporter = true }));
+            Assert.IsType<NotFoundResult>(await admin.PutSupporter(999, new SupporterDto { IsSupporter = true }));
+
+            Assert.IsType<NoContentResult>(await admin.PutSupporter(7, new SupporterDto { IsSupporter = true }));
+            Assert.True(_db.Context.Modders.AsNoTracking().Single(m => m.ModderId == 7).IsSupporter);
+
+            Assert.IsType<NoContentResult>(await admin.PutSupporter(7, new SupporterDto { IsSupporter = false }));
+            Assert.False(_db.Context.Modders.AsNoTracking().Single(m => m.ModderId == 7).IsSupporter);
+        }
+
+        [Fact]
         public async Task PutSettings_RefusesALinkThatIsNotHttps()
         {
             var result = await CreateController("admin-1").PutSettings(new FundingSettingsDto { KofiUrl = "http://ko-fi.com/example" });

@@ -557,6 +557,9 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<string>("GithubUsername")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsSupporter")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .HasColumnType("text");
 

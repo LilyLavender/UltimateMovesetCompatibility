@@ -34,6 +34,7 @@
           <span class="modder-card__name">
             {{ modder.name }}
             <v-icon v-if="modder.isAdmin" size="15" title="Admin">mdi-shield-account</v-icon>
+            <v-icon v-if="modder.isSupporter" size="15" title="Supporter">mdi-heart</v-icon>
           </span>
           <span v-if="modder.bio" class="modder-card__bio">{{ modder.bio }}</span>
         </span>

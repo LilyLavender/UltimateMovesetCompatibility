@@ -12,6 +12,11 @@ namespace CustomCharInfo.server.Models.DTOs
         public decimal AmountUsd { get; set; }
     }
 
+    public class SupporterDto
+    {
+        public bool IsSupporter { get; set; }
+    }
+
     public class FundingEntryDto
     {
         public DateOnly ReceivedOn { get; set; }
