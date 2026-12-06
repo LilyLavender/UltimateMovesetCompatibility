@@ -669,6 +669,30 @@ namespace CustomCharInfo.server.Tests.Controllers
         }
 
         [Fact]
+        public async Task Dependencies_SaveTheLogo_ClearIt_AndRejectABadOne()
+        {
+            var controller = CreateDependencyController("admin-1");
+            var dto = Save("Ozone");
+            dto.LogoUrl = " https://example.com/logo.png ";
+
+            Assert.IsType<OkObjectResult>((await controller.CreateDependency(dto)).Result);
+            Assert.Equal("https://example.com/logo.png", _db.Context.Dependencies.Single(d => d.Name == "Ozone").LogoUrl);
+
+            var id = _db.Context.Dependencies.Single(d => d.Name == "Ozone").DependencyId;
+            dto.LogoUrl = "not a link";
+            Assert.IsType<BadRequestObjectResult>(await controller.UpdateDependency(id, dto));
+            dto.LogoUrl = "";
+            Assert.IsType<NoContentResult>(await controller.UpdateDependency(id, dto));
+            Assert.Null(_db.Context.Dependencies.Find(id)!.LogoUrl);
+
+            dto.Icon = "puzzle";
+            Assert.IsType<BadRequestObjectResult>(await controller.UpdateDependency(id, dto));
+            dto.Icon = " mdi-puzzle ";
+            Assert.IsType<NoContentResult>(await controller.UpdateDependency(id, dto));
+            Assert.Equal("mdi-puzzle", _db.Context.Dependencies.Find(id)!.Icon);
+        }
+
+        [Fact]
         public async Task Dependencies_Update_RenamesAndRejectsTakenName()
         {
             var controller = CreateDependencyController("admin-1");

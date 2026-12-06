@@ -36,8 +36,18 @@ namespace CustomCharInfo.server.Controllers
             var link = dto.DownloadLink?.Trim() ?? "";
             if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                 return "The download link must be an http or https address.";
+            var logo = dto.LogoUrl?.Trim() ?? "";
+            if (logo != "" && (!Uri.TryCreate(logo, UriKind.Absolute, out var logoUri) || (logoUri.Scheme != Uri.UriSchemeHttp && logoUri.Scheme != Uri.UriSchemeHttps)))
+                return "The logo must be an http or https address.";
+            var icon = dto.Icon?.Trim() ?? "";
+            if (icon != "" && !IconName.IsMatch(icon))
+                return "The icon must be an icon name such as mdi-puzzle.";
             return null;
         }
+
+        private static readonly System.Text.RegularExpressions.Regex IconName = new("^mdi-[a-z0-9-]{1,60}$");
+
+        private static string? CleanLogo(string? logoUrl) => string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl.Trim();
 
         private Task<bool> NameTakenAsync(string name, int? exceptId) =>
             _context.Dependencies.AnyAsync(d => d.DependencyId != exceptId && d.Name.ToLower() == name.ToLower());
@@ -69,6 +79,8 @@ namespace CustomCharInfo.server.Controllers
                         DependencyId = d.DependencyId,
                         Name = d.Name,
                         DownloadLink = d.DownloadLink,
+                        LogoUrl = d.LogoUrl,
+                        Icon = d.Icon,
                         PluginId = plugin?.PluginId,
                         PluginName = plugin?.Name,
                         MovesetCount = counts.GetValueOrDefault(d.DependencyId)
@@ -88,11 +100,11 @@ namespace CustomCharInfo.server.Controllers
             var name = dto.Name.Trim();
             if (await NameTakenAsync(name, null)) return Conflict($"A dependency named '{name}' already exists.");
 
-            var dependency = new Dependency { Name = name, DownloadLink = dto.DownloadLink.Trim() };
+            var dependency = new Dependency { Name = name, DownloadLink = dto.DownloadLink.Trim(), LogoUrl = CleanLogo(dto.LogoUrl), Icon = CleanLogo(dto.Icon) };
             _context.Dependencies.Add(dependency);
             await _context.SaveChangesAsync();
 
-            return Ok(new AdminDependencyDto { DependencyId = dependency.DependencyId, Name = dependency.Name, DownloadLink = dependency.DownloadLink });
+            return Ok(new AdminDependencyDto { DependencyId = dependency.DependencyId, Name = dependency.Name, DownloadLink = dependency.DownloadLink, LogoUrl = dependency.LogoUrl, Icon = dependency.Icon });
         }
 
         [HttpPut("{id}")]
@@ -111,6 +123,8 @@ namespace CustomCharInfo.server.Controllers
 
             dependency.Name = name;
             dependency.DownloadLink = dto.DownloadLink.Trim();
+            dependency.LogoUrl = CleanLogo(dto.LogoUrl);
+            dependency.Icon = CleanLogo(dto.Icon);
             await _context.SaveChangesAsync();
             return NoContent();
         }

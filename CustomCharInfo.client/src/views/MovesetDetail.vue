@@ -178,9 +178,19 @@
                 rel="noopener"
                 class="dependency"
               >
+                <img
+                  v-if="md.dependency.logoUrl"
+                  :src="md.dependency.logoUrl"
+                  class="dependency__logo"
+                  alt=""
+                />
+                <v-icon v-else-if="md.dependency.icon" size="14">{{ md.dependency.icon }}</v-icon>
                 {{ md.dependency.name }}
-                <v-icon size="13">mdi-open-in-new</v-icon>
+                <v-icon v-if="!md.dependency.logoUrl && !md.dependency.icon" size="13">
+                  mdi-open-in-new
+                </v-icon>
               </a>
+              <span class="dependencies__corner" aria-hidden="true"></span>
             </div>
             <p v-else class="panel__empty">No dependencies set!</p>
             <AppButton
@@ -237,11 +247,7 @@
                 open-delay="500"
               >
                 <template #activator="{ props }">
-                  <span v-bind="props">
-                    <StatusTag variant="neutral">
-                      {{ fn.label }}
-                    </StatusTag>
-                  </span>
+                  <span v-bind="props" class="dependency dependency--static">{{ fn.label }}</span>
                 </template>
               </v-tooltip>
             </div>
@@ -993,9 +999,13 @@ onMounted(async () => {
   padding-right: 180px;
 }
 
-.panel--dependencies .dependencies,
 .panel--dependencies .panel__empty {
   padding-right: 150px;
+}
+
+.dependencies__corner {
+  width: 144px;
+  height: 30px;
 }
 
 .panel__empty {
@@ -1105,10 +1115,6 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.functions .status-tag {
-  cursor: default;
-}
-
 .dependencies {
   display: flex;
   flex-wrap: wrap;
@@ -1131,9 +1137,25 @@ onMounted(async () => {
     border-color var(--dur-fast) var(--ease);
 }
 
-.dependency:hover {
+.dependency__logo {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.706);
+  transition: filter var(--dur-fast) var(--ease);
+}
+
+a.dependency:hover .dependency__logo {
+  filter: brightness(0) invert(1);
+}
+
+a.dependency:hover {
   color: var(--white);
   border-color: var(--white);
+}
+
+.dependency--static {
+  cursor: default;
 }
 
 /* Tables */
@@ -1233,9 +1255,12 @@ onMounted(async () => {
   }
 
   .panel--basic .kv > dd:nth-last-child(-n + 3),
-  .panel--dependencies .dependencies,
   .panel--dependencies .panel__empty {
     padding-right: 0;
+  }
+
+  .dependencies__corner {
+    display: none;
   }
 
   .tables {

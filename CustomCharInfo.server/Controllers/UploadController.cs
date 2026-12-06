@@ -25,6 +25,8 @@ namespace CustomCharInfo.server.Controllers
         private readonly IConfiguration _config;
 
         private const string GalleryType = "gallery";
+        private const string DependencyLogoType = "dependency_logo";
+        private const long MaxLogoBytes = 1024 * 1024;
 
         // Server-trusted extension -> content-type map. Never trust the client-supplied
         // IFormFile.ContentType or filename extension for what actually gets served back.
@@ -79,6 +81,7 @@ namespace CustomCharInfo.server.Controllers
                 { "moveset_hero", (1200, 1200) },
                 { "series_icon", (800, 800) },
                 { GalleryType, null },
+                { DependencyLogoType, null },
             };
 
             if (!allowedTypes.TryGetValue(dto.Type, out var expectedSize))
@@ -86,6 +89,14 @@ namespace CustomCharInfo.server.Controllers
 
             if (dto.Type == GalleryType && dto.File.Length > MovesetGallery.MaxUploadBytes)
                 return BadRequest($"Gallery images can be at most {MovesetGallery.MaxUploadBytes / (1024 * 1024)} MB.");
+
+            if (dto.Type == DependencyLogoType)
+            {
+                if (!user.IsAdmin())
+                    return Forbid();
+                if (dto.File.Length > MaxLogoBytes)
+                    return BadRequest("Dependency logos can be at most 1 MB.");
+            }
 
             var ext = Path.GetExtension(dto.File.FileName).ToLowerInvariant();
             if (!AllowedImageContentTypes.TryGetValue(ext, out var contentType))
@@ -111,6 +122,7 @@ namespace CustomCharInfo.server.Controllers
             {
                 "series_icon" => "series-icons",
                 GalleryType => "moveset-gallery",
+                DependencyLogoType => "dependency-logos",
                 _ => "moveset-ui",
             };
             var key = $"uploads/{keyPrefix}/{fileName}";

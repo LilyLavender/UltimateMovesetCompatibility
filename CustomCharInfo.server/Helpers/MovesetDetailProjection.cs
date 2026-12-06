@@ -72,7 +72,9 @@ namespace CustomCharInfo.server.Helpers
                         {
                             DependencyId = md.Dependency.DependencyId,
                             Name = md.Dependency.Name,
-                            DownloadLink = md.Dependency.DownloadLink
+                            DownloadLink = md.Dependency.DownloadLink,
+                            LogoUrl = md.Dependency.LogoUrl,
+                            Icon = md.Dependency.Icon
                         }
                     }).ToList(),
 

@@ -31,6 +31,13 @@
         item-value="dependencyId"
         density="comfortable"
       >
+        <template #item.name="{ item }">
+          <span class="dependency-name">
+            <img v-if="item.logoUrl" :src="item.logoUrl" class="dependency-logo" alt="" />
+            <v-icon v-else-if="item.icon" size="18">{{ item.icon }}</v-icon>
+            {{ item.name }}
+          </span>
+        </template>
         <template #item.downloadLink="{ value }">
           <a :href="value" target="_blank" rel="noopener" class="link-cell">{{ value }}</a>
         </template>
@@ -602,6 +609,18 @@ onMounted(load)
 </script>
 
 <style scoped>
+.dependency-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dependency-logo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
 .search-field {
   max-width: 480px;
 }

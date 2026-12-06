@@ -210,6 +210,10 @@ namespace CustomCharInfo.server.Models.DTOs
         public string Name { get; set; }
         [Required, MaxLength(500)]
         public string DownloadLink { get; set; }
+        [MaxLength(255)]
+        public string? LogoUrl { get; set; }
+        [MaxLength(64)]
+        public string? Icon { get; set; }
     }
 
     public class AdminDependencyDto
@@ -217,6 +221,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public int DependencyId { get; set; }
         public string Name { get; set; }
         public string DownloadLink { get; set; }
+        public string? LogoUrl { get; set; }
+        public string? Icon { get; set; }
         public int? PluginId { get; set; }
         public string? PluginName { get; set; }
         public int MovesetCount { get; set; }

@@ -125,6 +125,7 @@ namespace CustomCharInfo.server.Controllers
             referencedUrls.AddRange(await _context.Modders.Select(m => m.PfpUrl).ToListAsync());
             referencedUrls.AddRange(await _context.BannerImages.Select(b => b.ImageUrl).ToListAsync());
             referencedUrls.AddRange(await _context.MovesetMedia.Select(m => m.Url).ToListAsync());
+            referencedUrls.AddRange(await _context.Dependencies.Select(d => d.LogoUrl).ToListAsync());
 
             var prefix = publicBaseUrl + "/";
             return referencedUrls

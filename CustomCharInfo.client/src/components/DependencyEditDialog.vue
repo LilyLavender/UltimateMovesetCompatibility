@@ -22,6 +22,25 @@
             hide-details
           />
         </LabeledField>
+        <LabeledField
+          label="Logo"
+          hint="#F2F2F2 PNG, 128x128 preferred, up to 1 MB."
+        >
+          <ImageUploadField v-model="logo" :preview-max-height="96" />
+        </LabeledField>
+        <LabeledField
+          label="Icon"
+          hint="Used in place of a logo. Full MDI name (e.g. mdi-puzzle)."
+        >
+          <v-text-field
+            v-model="icon"
+            placeholder="mdi-"
+            maxlength="64"
+            density="comfortable"
+            hide-details
+            :prepend-inner-icon="iconPreview"
+          />
+        </LabeledField>
         <p v-if="error" class="error-text">{{ error }}</p>
       </v-card-text>
       <v-card-actions>
@@ -46,6 +65,8 @@ import { ref, computed, watch } from 'vue'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
 import { useDialogProps } from '@/composables/useDialogProps'
+import { useImageUpload } from '@/composables/useImageUpload'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 
@@ -57,9 +78,15 @@ const props = defineProps({
 const emit = defineEmits(['saved'])
 
 const notify = useNotify()
+const { uploadIfNeeded } = useImageUpload()
 
 const name = ref('')
 const downloadLink = ref('')
+const logo = ref('')
+const icon = ref('')
+const iconPreview = computed(() =>
+  /^mdi-[a-z0-9-]+$/.test(icon.value.trim()) ? icon.value.trim() : undefined
+)
 const saving = ref(false)
 const error = ref(null)
 
@@ -69,6 +96,8 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   name.value = props.dependency?.name ?? ''
   downloadLink.value = props.dependency?.downloadLink ?? ''
+  logo.value = props.dependency?.logoUrl ?? ''
+  icon.value = props.dependency?.icon ?? ''
   error.value = null
 })
 
@@ -79,8 +108,17 @@ function close() {
 async function save() {
   saving.value = true
   error.value = null
-  const body = { name: name.value.trim(), downloadLink: downloadLink.value.trim() }
   try {
+    const logoUrl = await uploadIfNeeded(logo.value, {
+      type: 'dependency_logo',
+      itemName: name.value.trim(),
+    })
+    const body = {
+      name: name.value.trim(),
+      downloadLink: downloadLink.value.trim(),
+      logoUrl: logoUrl || null,
+      icon: icon.value.trim() || null,
+    }
     if (props.dependency) {
       await api.put(`/admin/dependencies/${props.dependency.dependencyId}`, body)
     } else {

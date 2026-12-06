@@ -101,6 +101,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public int? DependencyId { get; set; }
         public string Name { get; set; }
         public string DownloadLink { get; set; }
+        public string? LogoUrl { get; set; }
+        public string? Icon { get; set; }
     }
 
     public class MovesetModderDetailDto
