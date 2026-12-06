@@ -4,6 +4,12 @@ import { aliases, mdi } from 'vuetify/iconsets/mdi'
 
 const field = { variant: 'outlined', density: 'comfortable', hideDetails: 'auto' }
 
+const squareCheckbox = {
+  checkboxOff: ['M3,3H21V21H3ZM5,5V19H19V5Z'],
+  checkboxOn: ['M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M21,3H3V21H21Z'],
+  checkboxIndeterminate: ['M17,13H7V11H17M21,3H3V21H21Z'],
+}
+
 // Vuetify supplies behavior only; its look is set here and in src/styles/.
 // Theme colors mirror src/styles/tokens.css because Vuetify needs literal values.
 export default createVuetify({
@@ -30,7 +36,7 @@ export default createVuetify({
   },
   icons: {
     defaultSet: 'mdi',
-    aliases,
+    aliases: { ...aliases, ...squareCheckbox },
     sets: {
       mdi,
     },
