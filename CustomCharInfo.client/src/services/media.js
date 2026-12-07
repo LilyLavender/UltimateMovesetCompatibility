@@ -29,3 +29,24 @@ export function pickRandomSpread(items, count, keyOf, random = Math.random) {
   }
   return [...firsts, ...repeats].slice(0, count)
 }
+
+// Group gallery items by moveset in the order movesets appear
+export function groupMediaByMoveset(items) {
+  const groups = new Map()
+  for (const item of items) {
+    if (!groups.has(item.movesetId)) {
+      groups.set(item.movesetId, {
+        movesetId: item.movesetId,
+        slottedId: item.slottedId,
+        name: item.subtitle ? `${item.moddedCharName} (${item.subtitle})` : item.moddedCharName,
+        items: [],
+      })
+    }
+    groups.get(item.movesetId).items.push(item)
+  }
+  return [...groups.values()]
+}
+
+export function pickedCount(group, pickedIds) {
+  return group.items.filter((item) => pickedIds.has(item.movesetMediaId)).length
+}

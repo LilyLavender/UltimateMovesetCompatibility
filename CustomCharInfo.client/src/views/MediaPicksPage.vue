@@ -18,6 +18,12 @@
         />
       </LabeledField>
       <v-checkbox v-model="pickedOnly" label="Picked only" hide-details density="compact" />
+      <v-checkbox
+        v-model="withoutPicksOnly"
+        label="Only movesets without picks"
+        hide-details
+        density="compact"
+      />
       <p class="picks-toolbar__count">{{ picked.size }} picked</p>
       <AppButton variant="primary" icon="mdi-check" :busy="saving" :disabled="!dirty" @click="save">
         Save
@@ -32,38 +38,47 @@
       icon="mdi-image-multiple"
       message="No moveset has a gallery yet."
     />
-    <EmptyState v-else-if="!filtered.length" message="Nothing matches that filter." />
-    <div v-else class="media-grid reveal">
-      <button
-        v-for="item in filtered"
-        :key="item.movesetMediaId"
-        type="button"
-        role="checkbox"
-        class="media-tile"
-        :class="{ 'media-tile--on': picked.has(item.movesetMediaId) }"
-        :aria-checked="picked.has(item.movesetMediaId)"
-        @click="toggle(item.movesetMediaId)"
-      >
-        <span class="media-tile__frame">
-          <img :src="mediaThumbUrl(item)" alt="" loading="lazy" />
-          <span class="media-tile__box">
-            <v-icon v-if="picked.has(item.movesetMediaId)" size="16">mdi-check</v-icon>
-          </span>
-          <span v-if="item.kind === MediaKind.Video" class="media-tile__tag">VIDEO</span>
-        </span>
-        <span class="media-tile__name">{{ displayName(item) }}</span>
-        <span v-if="item.description" class="media-tile__description">{{ item.description }}</span>
-      </button>
+    <EmptyState v-else-if="!visibleGroups.length" message="Nothing matches that filter." />
+    <div v-else class="reveal">
+      <section v-for="group in visibleGroups" :key="group.movesetId" class="media-group">
+        <h2 class="media-group__name">
+          {{ group.name }}
+          <span class="media-group__count">{{ group.picked }}/{{ group.items.length }}</span>
+        </h2>
+        <div class="media-grid">
+          <button
+            v-for="item in group.visible"
+            :key="item.movesetMediaId"
+            type="button"
+            role="checkbox"
+            class="media-tile"
+            :class="{ 'media-tile--on': picked.has(item.movesetMediaId) }"
+            :aria-checked="picked.has(item.movesetMediaId)"
+            @click="toggle(item.movesetMediaId)"
+          >
+            <span class="media-tile__frame">
+              <img :src="mediaThumbUrl(item)" alt="" loading="lazy" />
+              <span class="media-tile__box">
+                <v-icon v-if="picked.has(item.movesetMediaId)" size="16">mdi-check</v-icon>
+              </span>
+              <span v-if="item.kind === MediaKind.Video" class="media-tile__tag">VIDEO</span>
+            </span>
+            <span v-if="item.description" class="media-tile__description">{{
+              item.description
+            }}</span>
+          </button>
+        </div>
+      </section>
     </div>
   </PageShell>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
 import { MediaKind } from '@/globals'
-import { mediaThumbUrl } from '@/services/media'
+import { mediaThumbUrl, groupMediaByMoveset, pickedCount } from '@/services/media'
 import PageShell from '@/components/PageShell.vue'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -77,6 +92,15 @@ const loading = ref(true)
 const saving = ref(false)
 const search = ref('')
 const pickedOnly = ref(false)
+const withoutPicksOnly = ref(false)
+
+// Filters are mutually exclusive
+watch(pickedOnly, (on) => {
+  if (on) withoutPicksOnly.value = false
+})
+watch(withoutPicksOnly, (on) => {
+  if (on) pickedOnly.value = false
+})
 
 const picked = ref(new Set())
 const saved = ref(new Set())
@@ -86,15 +110,22 @@ const dirty = computed(
     picked.value.size !== saved.value.size || [...picked.value].some((id) => !saved.value.has(id))
 )
 
-const displayName = (item) =>
-  item.subtitle ? `${item.moddedCharName} (${item.subtitle})` : item.moddedCharName
+const groups = computed(() => groupMediaByMoveset(media.value))
 
-const filtered = computed(() => {
+// Keep ticked movesets on screen until saving
+const visibleGroups = computed(() => {
   const term = (search.value ?? '').trim().toLowerCase()
-  return media.value.filter((item) => {
-    if (pickedOnly.value && !picked.value.has(item.movesetMediaId)) return false
-    return !term || `${displayName(item)} ${item.slottedId}`.toLowerCase().includes(term)
-  })
+  return groups.value
+    .filter((group) => !withoutPicksOnly.value || pickedCount(group, saved.value) === 0)
+    .filter((group) => !term || `${group.name} ${group.slottedId}`.toLowerCase().includes(term))
+    .map((group) => ({
+      ...group,
+      picked: pickedCount(group, picked.value),
+      visible: pickedOnly.value
+        ? group.items.filter((item) => picked.value.has(item.movesetMediaId))
+        : group.items,
+    }))
+    .filter((group) => group.visible.length)
 })
 
 const toggle = (id) => {
@@ -151,6 +182,28 @@ onMounted(async () => {
   color: var(--tx-2);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.media-group + .media-group {
+  margin-top: 28px;
+}
+
+.media-group__name {
+  margin: 0 0 10px;
+  font-family: var(--font-condensed);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.media-group__count {
+  margin-left: 6px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tx-3);
 }
 
 .media-grid {
@@ -230,13 +283,6 @@ onMounted(async () => {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
-}
-
-.media-tile__name {
-  font-family: var(--font-condensed);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .media-tile__description {

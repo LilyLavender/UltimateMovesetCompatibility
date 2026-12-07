@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { mediaThumbUrl, pickRandom, pickRandomSpread } from '@/services/media'
+import {
+  mediaThumbUrl,
+  pickRandom,
+  pickRandomSpread,
+  groupMediaByMoveset,
+  pickedCount,
+} from '@/services/media'
 import { MediaKind } from '@/globals'
 
 describe('mediaThumbUrl', () => {
@@ -54,5 +60,36 @@ describe('pickRandomSpread', () => {
     expect(drawn).toHaveLength(3)
     expect(new Set(drawn.map((i) => i.id)).size).toBe(3)
     expect(new Set(drawn.map(byMoveset)).size).toBe(2)
+  })
+})
+
+describe('groupMediaByMoveset', () => {
+  const items = [
+    { movesetMediaId: 1, movesetId: 7, slottedId: 'ironman', moddedCharName: 'Iron Man' },
+    { movesetMediaId: 2, movesetId: 9, slottedId: 'maya', moddedCharName: 'Maya', subtitle: 'AA' },
+    { movesetMediaId: 3, movesetId: 7, slottedId: 'ironman', moddedCharName: 'Iron Man' },
+  ]
+
+  it('makes one group per moveset in first-seen order', () => {
+    const groups = groupMediaByMoveset(items)
+    expect(groups.map((g) => g.movesetId)).toEqual([7, 9])
+    expect(groups[0].items.map((i) => i.movesetMediaId)).toEqual([1, 3])
+  })
+
+  it('names a group with its subtitle when it has one', () => {
+    const groups = groupMediaByMoveset(items)
+    expect(groups.map((g) => g.name)).toEqual(['Iron Man', 'Maya (AA)'])
+  })
+
+  it('returns nothing for no items', () => {
+    expect(groupMediaByMoveset([])).toEqual([])
+  })
+})
+
+describe('pickedCount', () => {
+  it('counts only the group items in the set', () => {
+    const group = { items: [{ movesetMediaId: 1 }, { movesetMediaId: 3 }] }
+    expect(pickedCount(group, new Set([3, 2]))).toBe(1)
+    expect(pickedCount(group, new Set())).toBe(0)
   })
 })
