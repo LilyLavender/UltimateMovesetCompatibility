@@ -5,14 +5,30 @@
     :back-to="{ name: 'AdminPortal' }"
     back-label="Admin portal"
   >
-    <SectionHeading title="Full users" :count="inBoth.length" />
+    <LabeledField label="Search" class="search-field">
+      <v-text-field
+        v-model="search"
+        placeholder="Search..."
+        density="compact"
+        hide-details
+        clearable
+        prepend-inner-icon="mdi-magnify"
+      />
+    </LabeledField>
+
+    <SectionHeading title="Full users" :count="filteredBoth.length" />
     <SkeletonTable
       v-if="loading"
       :headers="['Username', 'Email', 'Modder', 'Last active']"
       :rows="6"
     />
     <TableScroll v-else min-width="1200px" class="reveal">
-      <v-data-table :items="inBoth" :headers="bothHeaders" item-key="user.id" density="comfortable">
+      <v-data-table
+        :items="filteredBoth"
+        :headers="bothHeaders"
+        item-key="user.id"
+        density="comfortable"
+      >
         <template #item.user.id="{ value }">
           <span class="clamp mono" :title="value">{{ value }}</span>
         </template>
@@ -28,10 +44,15 @@
       </v-data-table>
     </TableScroll>
 
-    <SectionHeading title="Users without a modder profile" :count="onlyUsers.length" />
+    <SectionHeading title="Users without a modder profile" :count="filteredUsers.length" />
     <SkeletonTable v-if="loading" :headers="['Username', 'Email', 'Last active']" :rows="4" />
     <TableScroll v-else min-width="900px" class="reveal">
-      <v-data-table :items="onlyUsers" :headers="userHeaders" item-key="id" density="comfortable">
+      <v-data-table
+        :items="filteredUsers"
+        :headers="userHeaders"
+        item-key="id"
+        density="comfortable"
+      >
         <template #item.id="{ value }">
           <span class="clamp mono" :title="value">{{ value }}</span>
         </template>
@@ -44,11 +65,11 @@
       </v-data-table>
     </TableScroll>
 
-    <SectionHeading title="Modders without a user account" :count="onlyModders.length" />
+    <SectionHeading title="Pending modder applications" :count="filteredModders.length" />
     <SkeletonTable v-if="loading" :headers="['Name', 'Bio', 'GameBanana']" :rows="3" />
     <TableScroll v-else min-width="900px" class="reveal">
       <v-data-table
-        :items="onlyModders"
+        :items="filteredModders"
         :headers="modderHeaders"
         item-key="modderId"
         density="comfortable"
@@ -69,6 +90,7 @@ import { UserType, USER_TYPE_NAMES } from '@/globals'
 import { isSuperAdmin } from '@/navigation'
 import PageShell from '@/components/PageShell.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
+import LabeledField from '@/components/LabeledField.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import TableScroll from '@/components/TableScroll.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
@@ -77,6 +99,7 @@ const onlyUsers = ref([])
 const onlyModders = ref([])
 const inBoth = ref([])
 const loading = ref(true)
+const search = ref('')
 
 const authStore = useAuthStore()
 const canSeePii = computed(() => isSuperAdmin(authStore.user))
@@ -90,7 +113,6 @@ const userHeaders = computed(() => [
   { title: 'Username', key: 'userName' },
   ...(canSeePii.value ? [{ title: 'Email', key: 'email' }] : []),
   { title: 'Role', key: 'userTypeId' },
-  { title: 'Modder ID', key: 'modderId' },
   { title: 'Last active', key: 'lastActiveAt' },
   ...(canSeePii.value ? [{ title: 'Last IP', key: 'lastIp' }] : []),
   { title: 'IPs', key: 'ipCount', align: 'end' },
@@ -101,7 +123,6 @@ const modderHeaders = [
   { title: 'Name', key: 'name' },
   { title: 'Bio', key: 'bio' },
   { title: 'GameBanana ID', key: 'gamebananaId' },
-  { title: 'User ID', key: 'userId' },
   { title: 'Discord', key: 'discordUsername' },
 ]
 
@@ -120,6 +141,30 @@ const bothHeaders = computed(() => [
   { title: 'IPs', key: 'user.ipCount', align: 'end' },
 ])
 
+const query = computed(() => (search.value ?? '').trim().toLowerCase())
+
+function matchesSearch(fields) {
+  if (!query.value) return true
+  return fields.some((f) =>
+    String(f ?? '')
+      .toLowerCase()
+      .includes(query.value)
+  )
+}
+
+const userFields = (u) => [u.id, u.userName, ...(canSeePii.value ? [u.email] : [])]
+const modderFields = (m) => [m.modderId, m.name, m.discordUsername, m.gamebananaId]
+
+const filteredBoth = computed(() =>
+  inBoth.value.filter((row) =>
+    matchesSearch([...userFields(row.user), ...modderFields(row.modder)])
+  )
+)
+const filteredUsers = computed(() => onlyUsers.value.filter((u) => matchesSearch(userFields(u))))
+const filteredModders = computed(() =>
+  onlyModders.value.filter((m) => matchesSearch(modderFields(m)))
+)
+
 // Fetch all users on mount
 onMounted(async () => {
   try {
@@ -136,6 +181,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.search-field {
+  max-width: 480px;
+}
+
 .clamp {
   display: inline-block;
   max-width: 220px;
