@@ -994,8 +994,12 @@ onMounted(async () => {
   bottom: 16px;
 }
 
-/* Only the rows level with the button keep clear of it */
-.panel--basic .kv > dd:nth-last-child(-n + 3) {
+.panel--basic .kv > :nth-last-child(-n + 2) {
+  min-height: 30px;
+  align-content: center;
+}
+
+.panel--basic .kv > dd:last-child {
   padding-right: 180px;
 }
 
@@ -1254,9 +1258,13 @@ a.dependency:hover {
     margin-top: 12px;
   }
 
-  .panel--basic .kv > dd:nth-last-child(-n + 3),
+  .panel--basic .kv > dd:last-child,
   .panel--dependencies .panel__empty {
     padding-right: 0;
+  }
+
+  .panel--basic .kv > :nth-last-child(-n + 2) {
+    min-height: 0;
   }
 
   .dependencies__corner {
