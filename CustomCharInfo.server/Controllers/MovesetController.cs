@@ -5,6 +5,7 @@ using CustomCharInfo.server.Data;
 using CustomCharInfo.server.Models;
 using CustomCharInfo.server.Models.DTOs;
 using CustomCharInfo.server.Helpers;
+using CustomCharInfo.server.Services;
 using System.Text.RegularExpressions;
 
 using Microsoft.AspNetCore.Cors;
@@ -21,10 +22,13 @@ namespace CustomCharInfo.server.Controllers
 
         private readonly UserManager<ApplicationUser> _userManager;
 
-        public MovesetController(AppDbContext context, UserManager<ApplicationUser> userManager)
+        private readonly GameBananaUpdateService? _gameBanana;
+
+        public MovesetController(AppDbContext context, UserManager<ApplicationUser> userManager, GameBananaUpdateService? gameBanana = null)
         {
             _context = context;
             _userManager = userManager;
+            _gameBanana = gameBanana;
         }
 
         [HttpGet]
@@ -256,6 +260,7 @@ namespace CustomCharInfo.server.Controllers
                         : null,
 
                     x.Moveset.ReleaseDate,
+                    x.Moveset.GameBananaUpdatedAt,
                     x.Moveset.AdminPick,
                     x.Moveset.UpcomingSortOrder,
                     x.Moveset.PrivateMoveset,

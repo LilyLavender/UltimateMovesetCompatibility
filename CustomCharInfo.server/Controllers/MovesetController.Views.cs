@@ -25,7 +25,15 @@ namespace CustomCharInfo.server.Controllers
                 .SetProperty(m => m.ViewCount, m => m.ViewCount + 1)
                 .SetProperty(m => m.LastViewedAt, now));
 
-            return updated == 0 ? NotFound() : NoContent();
+            if (updated == 0) return NotFound();
+
+            if (_gameBanana != null)
+            {
+                var id = await query.Select(m => m.MovesetId).FirstAsync();
+                await _gameBanana.RefreshIfDueAsync(id);
+            }
+
+            return NoContent();
         }
 
         [Authorize]

@@ -20,16 +20,30 @@
   <!-- Main site -->
   <PageShell v-else title="Custom Movesets" tier="grid" size="lg" over-hero :head="false">
     <SectionHeading title="Recent releases" :to="{ name: 'Movesets' }" link-label="All movesets" />
-    <SkeletonList v-if="loading" :count="RELEASE_LIMIT" :max-rows="RELEASE_ROWS" />
-    <MovesetList v-else class="reveal" :movesets="recentReleases" :max-rows="RELEASE_ROWS" />
+    <div ref="recentEl">
+      <SkeletonList v-if="loading" :count="RELEASE_LIMIT" :max-rows="RELEASE_ROWS" />
+      <MovesetList v-else class="reveal" :movesets="recentReleases" :max-rows="RELEASE_ROWS" />
+    </div>
 
-    <SectionHeading title="Upcoming releases" />
+    <!-- Funding 2nd if current month is covered, 4th if not. Trades with Gallery -->
+    <HomeGalleryPicks v-if="monthCovered" />
+    <FundingBand v-else />
+
+    <SectionHeading title="Upcoming movesets" />
     <SkeletonList v-if="loading" :count="RELEASE_LIMIT" :max-rows="RELEASE_ROWS" />
     <MovesetList v-else class="reveal" :movesets="upcomingReleases" :max-rows="RELEASE_ROWS" />
 
-    <HomeGalleryPicks />
+    <FundingBand v-if="monthCovered" />
+    <HomeGalleryPicks v-else />
 
-    <FundingBand />
+    <template v-if="showRecentlyUpdated">
+      <SectionHeading title="Recently updated" />
+      <MovesetList
+        class="reveal"
+        :movesets="updatedMovesets.slice(0, RELEASE_LIMIT)"
+        :max-rows="RELEASE_ROWS"
+      />
+    </template>
 
     <template v-if="latestBlogPost">
       <SectionHeading title="Latest from the blog" :to="{ name: 'Blog' }" link-label="View blog" />
@@ -48,12 +62,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
 import { useHead } from '@unhead/vue'
 import api from '@/services/api'
 import { ReleaseState } from '@/globals'
 import { localDateToDateOnlyString, compareDateOnlyStrings } from '@/services/dateOnly'
 import { upcomingCandidates, orderUpcoming } from '@/services/upcoming'
+import { recentlyUpdated, RECENTLY_UPDATED_MINIMUM } from '@/services/recentUpdates'
+import { useFunding } from '@/composables/useFunding'
 
 import ScrollingHero from '@/components/ScrollingHero.vue'
 import PageShell from '@/components/PageShell.vue'
@@ -109,6 +125,29 @@ const upcomingReleases = computed(() => {
   return orderUpcoming(upcomingCandidates(adminPicks.value, todayStr)).slice(0, RELEASE_LIMIT)
 })
 
+const { funding } = useFunding()
+const monthCovered = computed(() => Boolean(funding.value?.fundedThrough))
+
+const recentEl = ref(null)
+const recentColumns = ref(RELEASE_LIMIT / RELEASE_ROWS)
+let recentObserver = null
+
+const measureRecentColumns = () => {
+  const grid = recentEl.value?.querySelector('.moveset-grid')
+  if (!grid) return
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length
+  if (columns > 0) recentColumns.value = columns
+}
+
+const updatedMovesets = computed(() => {
+  const shown = recentReleases.value.slice(0, recentColumns.value * RELEASE_ROWS)
+  return recentlyUpdated(adminPicks.value, new Set(shown.map((m) => m.movesetId)))
+})
+
+const showRecentlyUpdated = computed(
+  () => !loading.value && updatedMovesets.value.length >= RECENTLY_UPDATED_MINIMUM
+)
+
 const betaMovesets = computed(() =>
   adminPicks.value.filter((m) => m.releaseStateId === ReleaseState.OpenBeta)
 )
@@ -138,11 +177,20 @@ function loadTwitterScript() {
   }
 }
 
+onMounted(() => {
+  if (!recentEl.value || typeof ResizeObserver === 'undefined') return
+  recentObserver = new ResizeObserver(measureRecentColumns)
+  recentObserver.observe(recentEl.value)
+})
+
+onBeforeUnmount(() => recentObserver?.disconnect())
+
 onMounted(async () => {
   try {
     const res = await api.get('/movesets', { params: { adminPickOnly: true } })
     adminPicks.value = res.data
     loading.value = false
+    nextTick(measureRecentColumns)
     await fetchLatestBlogPost()
   } catch {
     siteDisabled.value = true

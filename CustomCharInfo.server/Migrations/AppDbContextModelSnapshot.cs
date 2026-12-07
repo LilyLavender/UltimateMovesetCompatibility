@@ -609,6 +609,12 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<int?>("DionysusSlotCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("GameBananaCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("GameBananaUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("GamebananaWipId")
                         .HasColumnType("integer");
 

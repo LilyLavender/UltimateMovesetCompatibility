@@ -151,6 +151,13 @@ namespace CustomCharInfo.server
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("UltimateMovesetCompatibility/1.0");
             });
 
+            // Handles when a moveset's GB download was last updated
+            builder.Services.AddHttpClient<GameBananaUpdateService>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("UltimateMovesetCompatibility/1.0");
+            });
+
             // Rate limiting for auth endpoints (login/register/refresh/reset-password) to slow
             // brute-force and credential-stuffing attempts. Partitioned per client IP.
             builder.Services.AddRateLimiter(options =>

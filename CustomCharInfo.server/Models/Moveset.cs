@@ -58,6 +58,10 @@ namespace CustomCharInfo.server.Models
         public int ViewCount { get; set; }
         [JsonIgnore]
         public DateTime? LastViewedAt { get; set; }
+
+        public DateTime? GameBananaUpdatedAt { get; set; }
+        [JsonIgnore]
+        public DateTime? GameBananaCheckedAt { get; set; }
         public bool? PrivateMoveset { get; set; }
         public bool? PrivateModder { get; set; }
         public bool? IsJokeMoveset { get; set; }
