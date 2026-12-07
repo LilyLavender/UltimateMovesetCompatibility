@@ -25,6 +25,7 @@
           :label="tile.label"
           :description="tile.description"
           :badge="badgeCounts[tile.badge] || ''"
+          :badge-tone="badgeTones[tile.badge]"
         />
       </div>
     </template>
@@ -45,7 +46,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
-import { ItemType, PENDING_ADMIN_STATES, KofiStatus } from '@/globals'
+import { AcceptanceState, ItemType, PENDING_ADMIN_STATES, KofiStatus } from '@/globals'
 import { adminTiles } from '@/navigation'
 import PageShell from '@/components/PageShell.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
@@ -65,11 +66,16 @@ const scrollToSection = (name) => {
 
 const pendingAdminCount = ref(0)
 const pendingKofiCount = ref(0)
+const anyPendingAdminHard = ref(false)
 
 // Keyed by badge in navigation.js
 const badgeCounts = computed(() => ({
   pendingAdmin: pendingAdminCount.value,
   pendingKofi: pendingKofiCount.value,
+}))
+
+const badgeTones = computed(() => ({
+  pendingAdmin: anyPendingAdminHard.value ? 'admin' : 'admin-soft',
 }))
 
 onMounted(async () => {
@@ -92,6 +98,9 @@ onMounted(async () => {
       },
     })
     pendingAdminCount.value = res.data.length
+    anyPendingAdminHard.value = res.data.some(
+      (row) => row.acceptanceStateId === AcceptanceState.PendingAdminHard
+    )
   } catch {
     pendingAdminCount.value = 0
   }

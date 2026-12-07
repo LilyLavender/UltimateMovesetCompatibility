@@ -79,6 +79,10 @@ defineProps({
   background: var(--state-pending-admin-hard);
 }
 
+.tile__badge--admin-soft {
+  background: var(--state-pending-admin-soft);
+}
+
 .tile__badge--user {
   background: var(--state-pending-user-hard);
 }
