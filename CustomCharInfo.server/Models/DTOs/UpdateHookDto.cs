@@ -5,6 +5,9 @@ namespace CustomCharInfo.server.Models.DTOs
     {
         public string? Description { get; set; }
         public int? HookableStatusId { get; set; }
+
+        public HookVtableInputDto? Vtable { get; set; }
+
         public string? Notes { get; set; }
     }
 }

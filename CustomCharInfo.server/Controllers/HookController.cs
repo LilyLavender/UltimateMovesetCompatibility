@@ -61,6 +61,18 @@ namespace CustomCharInfo.server.Controllers
                     || (mh.Moveset.PrivateMoveset != true && !blocked.Contains(mh.MovesetId))),
                 HookId = h.HookId,
                 Offset = h.Offset,
+                Vtable = h.VtableSlotId == null ? null : new HookVtableDto
+                {
+                    VtableSlotId = h.VtableSlot!.VtableSlotId,
+                    Target = h.VtableSlot.Target,
+                    SlotIndex = h.VtableSlot.SlotIndex,
+                    SlotName = h.VtableSlot.Name,
+                    VanillaCharInternalName = h.VanillaCharInternalName,
+                    ArticleId = h.ArticleId,
+                    Kind = h.ArticleId == null
+                        ? h.VanillaCharInternalName!
+                        : h.Article!.VanillaCharInternalName + "_" + h.Article.ArticleName
+                },
                 GameVersion = latestName,
                 OffsetStateId = h.HookOffsets
                     .Where(o => o.GameVersionId == latestId)
@@ -113,8 +125,9 @@ namespace CustomCharInfo.server.Controllers
             var results = await _context.Hooks
                 .AsNoTracking()
                 .Where(h => h.Description.ToLower().Contains(lowered)
-                    || h.Offset.ToLower().Contains(lowered)
-                    || h.HookOffsets.Any(o => o.Offset.ToLower().Contains(lowered)))
+                    || (h.Offset != null && h.Offset.ToLower().Contains(lowered))
+                    || h.HookOffsets.Any(o => o.Offset.ToLower().Contains(lowered))
+                    || (h.VtableSlot != null && h.VtableSlot.Name.ToLower().Contains(lowered)))
                 .OrderBy(h => h.Description)
                 .Take(MaxSearchResults)
                 .Select(h => new { Id = h.HookId, Name = h.Description })
@@ -186,21 +199,31 @@ namespace CustomCharInfo.server.Controllers
             if (!userFromId.IsModder())
                 return Forbid();
 
-            var latest = await _offsets.GetLatestVersionAsync();
-            if (latest == null)
-                return BadRequest("No game version exists yet.");
+            var hasOffset = !string.IsNullOrWhiteSpace(dto.Offset);
+            var hasVtable = dto.Vtable?.VtableSlotId != null;
+            if (!hasOffset && !hasVtable)
+                return BadRequest("A hook needs an offset, a vtable slot, or both.");
 
-            var version = dto.GameVersionId.HasValue
-                ? await _context.GameVersions.FindAsync(dto.GameVersionId.Value)
-                : latest;
-            if (version == null)
-                return BadRequest("Unknown game version.");
+            GameVersion? version = null;
+            string? offset = null;
+            if (hasOffset)
+            {
+                var latest = await _offsets.GetLatestVersionAsync();
+                if (latest == null)
+                    return BadRequest("No game version exists yet.");
 
-            if (!OffsetFormat.TryNormalize(dto.Offset, out var offset))
-                return BadRequest("Offset must be a hex address of up to eight digits.");
+                version = dto.GameVersionId.HasValue
+                    ? await _context.GameVersions.FindAsync(dto.GameVersionId.Value)
+                    : latest;
+                if (version == null)
+                    return BadRequest("Unknown game version.");
 
-            if (await _context.HookOffsets.AnyAsync(o => o.GameVersionId == version.GameVersionId && o.Offset == offset))
-                return Conflict($"A hook with offset 0x{offset} already exists in {version.Name}.");
+                if (!OffsetFormat.TryNormalize(dto.Offset, out offset))
+                    return BadRequest("Offset must be a hex address of up to eight digits.");
+
+                if (await _context.HookOffsets.AnyAsync(o => o.GameVersionId == version.GameVersionId && o.Offset == offset))
+                    return Conflict($"A hook with offset 0x{offset} already exists in {version.Name}.");
+            }
 
             var hook = new Hook
             {
@@ -208,12 +231,23 @@ namespace CustomCharInfo.server.Controllers
                 Description = dto.Description,
                 HookableStatusId = dto.HookableStatusId
             };
+
+            if (hasVtable)
+            {
+                var vtableError = await HookVtables.ApplyAsync(_context, hook, dto.Vtable!);
+                if (vtableError != null)
+                    return BadRequest(vtableError);
+            }
+
             _context.Hooks.Add(hook);
 
             try
             {
-                await _offsets.SetOffsetAsync(hook, version, offset, OffsetStates.Confirmed, userFromId.Id);
-                await _offsets.DeriveForwardAsync(hook, version, offset);
+                if (version != null && offset != null)
+                {
+                    await _offsets.SetOffsetAsync(hook, version, offset, OffsetStates.Confirmed, userFromId.Id);
+                    await _offsets.DeriveForwardAsync(hook, version, offset);
+                }
                 await _context.SaveChangesAsync();
             }
             catch (HookOffsetConflictException ex)
@@ -224,12 +258,13 @@ namespace CustomCharInfo.server.Controllers
             {
                 // The AnyAsync check above is check-then-act; this catches a genuine race against
                 // the unique index on (GameVersionId, Offset) as a backstop.
-                return Conflict($"A hook with offset 0x{offset} already exists in {version.Name}.");
+                return Conflict($"A hook with offset 0x{offset} already exists in {version?.Name}.");
             }
 
             var diff = DiffHelper.Build(new (string, object?, object?)[]
             {
-                ($"Offset ({version.Name})", null, hook.Offset),
+                (version == null ? "Offset" : $"Offset ({version.Name})", null, hook.Offset),
+                ("Vtable", null, await HookVtables.LabelAsync(_context, hook)),
                 ("Description", null, hook.Description),
                 ("HookableStatusId", null, hook.HookableStatusId),
             });
@@ -261,8 +296,30 @@ namespace CustomCharInfo.server.Controllers
             if (dto.HookableStatusId.HasValue)
                 hook.HookableStatusId = dto.HookableStatusId.Value;
 
+            var snapVtable = await HookVtables.LabelAsync(_context, hook);
+            if (dto.Vtable != null)
+            {
+                if (dto.Vtable.VtableSlotId != null)
+                {
+                    var vtableError = await HookVtables.ApplyAsync(_context, hook, dto.Vtable);
+                    if (vtableError != null)
+                        return BadRequest(vtableError);
+                }
+                else if (hook.VtableSlotId != null)
+                {
+                    if (hook.Offset == null)
+                        return BadRequest("A hook without an offset must keep its vtable slot.");
+
+                    if (await _context.MovesetHooks.AnyAsync(mh => mh.HookId == id && HookMethods.Smashline.Contains(mh.Method)))
+                        return Conflict("A moveset uses this hook through Smashline, so its vtable slot cannot be removed.");
+
+                    HookVtables.Clear(hook);
+                }
+            }
+
             var diff = DiffHelper.Build(new (string, object?, object?)[]
             {
+                ("Vtable", snapVtable, await HookVtables.LabelAsync(_context, hook)),
                 ("Description", snapDescription, hook.Description),
                 ("HookableStatusId", snapHookableStatusId, hook.HookableStatusId),
             });
@@ -317,7 +374,20 @@ namespace CustomCharInfo.server.Controllers
             if (takenBy != null)
                 return Conflict($"Offset 0x{offset} already belongs to \"{takenBy}\" in {version.Name}.");
 
+            var isFirstOffset = !await _context.HookOffsets.AnyAsync(o => o.HookId == id);
+
             var row = await _offsets.SetOffsetAsync(hook, version, offset, OffsetStates.Confirmed, userFromId.Id);
+            if (isFirstOffset)
+            {
+                try
+                {
+                    await _offsets.DeriveForwardAsync(hook, version, offset);
+                }
+                catch (HookOffsetConflictException ex)
+                {
+                    return Conflict(ex.Message);
+                }
+            }
 
             var stateNames = await _context.OffsetStates.ToDictionaryAsync(s => s.OffsetStateId, s => s.Name);
             var diff = DiffHelper.Build(new (string, object?, object?)[]
@@ -348,6 +418,56 @@ namespace CustomCharInfo.server.Controllers
             });
         }
 
+        private const int MaxSlotNameLength = 64;
+
+        // The slot names Smashline 2 uses
+        [HttpGet("vtable-slots")]
+        [EnableCors("PublicApi")]
+        [EnableRateLimiting("public")]
+        [ApiExplorerSettings(GroupName = "public")]
+        [OutputCache(PolicyName = "Public")]
+        public async Task<ActionResult<IEnumerable<VtableSlotDto>>> GetVtableSlots()
+        {
+            var slots = await _context.VtableSlots
+                .AsNoTracking()
+                .OrderBy(s => s.Target)
+                .ThenBy(s => s.SlotIndex)
+                .Select(s => new VtableSlotDto
+                {
+                    VtableSlotId = s.VtableSlotId,
+                    Target = s.Target,
+                    SlotIndex = s.SlotIndex,
+                    Name = s.Name
+                })
+                .ToListAsync();
+            return Ok(slots);
+        }
+
+        [HttpPut("vtable-slots/{slotId}")]
+        [Authorize]
+        public async Task<IActionResult> RenameVtableSlot(int slotId, RenameVtableSlotDto dto)
+        {
+            var user = await _userManager.GetRequesterAsync(_context, User);
+            if (!user.IsAdmin())
+                return Forbid();
+
+            var slot = await _context.VtableSlots.FindAsync(slotId);
+            if (slot == null)
+                return NotFound();
+
+            var name = (dto.Name ?? "").Trim();
+            if (name.Length == 0 || name.Length > MaxSlotNameLength)
+                return BadRequest($"Name is required and may be at most {MaxSlotNameLength} characters.");
+
+            if (await _context.VtableSlots.AnyAsync(s => s.VtableSlotId != slotId && s.Target == slot.Target && s.Name.ToLower() == name.ToLower()))
+                return Conflict($"Another {VtableTargets.Name(slot.Target).ToLower()} slot is already named {name}.");
+
+            slot.Name = name;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
         [HttpDelete("{id}")]
         [Authorize]
         public async Task<IActionResult> DeleteHook(int id)
@@ -363,6 +483,7 @@ namespace CustomCharInfo.server.Controllers
             var diff = DiffHelper.Build(new (string, object?, object?)[]
             {
                 ("Offset", hook.Offset, null),
+                ("Vtable", await HookVtables.LabelAsync(_context, hook), null),
                 ("Description", hook.Description, null),
                 ("HookableStatusId", hook.HookableStatusId, null),
             });

@@ -148,12 +148,14 @@ namespace CustomCharInfo.server.Models.DTOs
         public int SortOrder { get; set; }
         public int Edition { get; set; }
         public bool SlotHookUnderDionysus { get; set; }
+        public int Method { get; set; }
     }
 
     public class HookSummaryDto
     {
         public int? HookId { get; set; }
-        public string Offset { get; set; }
+        public string? Offset { get; set; }
+        public HookVtableDto? Vtable { get; set; }
         public string Description { get; set; }
         public int? HookableStatusId { get; set; }
     }

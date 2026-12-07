@@ -63,6 +63,43 @@ namespace CustomCharInfo.server.Models
         public const int MoreThanOnce = 3;
     }
 
+    // Which vtable a slot belongs to.
+    public static class VtableTargets
+    {
+        public const int Fighter = 1;
+        public const int Weapon = 2;
+
+        public static readonly int[] All = { Fighter, Weapon };
+
+        public static string Name(int target) => target switch
+        {
+            Fighter => "Fighter",
+            Weapon => "Weapon",
+            _ => target.ToString(),
+        };
+    }
+
+    // How one moveset reaches a hook.
+    // Offset patch is a Skyline hook at the address; the Smashline methods replace a vtable entry by kind and slot.
+    // A per costume replacement only runs for the moveset's own costumes, so they shouldn't conflict.
+    public static class HookMethods
+    {
+        public const int OffsetPatch = 0;
+        public const int SmashlineKind = 1;
+        public const int SmashlineCostume = 2;
+
+        public static readonly int[] All = { OffsetPatch, SmashlineKind, SmashlineCostume };
+        public static readonly int[] Smashline = { SmashlineKind, SmashlineCostume };
+
+        public static string Name(int method) => method switch
+        {
+            OffsetPatch => "Offset patch",
+            SmashlineKind => "Smashline, whole fighter",
+            SmashlineCostume => "Smashline, per costume",
+            _ => method.ToString(),
+        };
+    }
+
     // How a hook's offset for one game version was produced.
     // Confirmed means a person entered or checked it; the other two were derived when a game version was added.
     public static class OffsetStates

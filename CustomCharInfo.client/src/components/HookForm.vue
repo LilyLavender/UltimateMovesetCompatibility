@@ -9,7 +9,10 @@
         <div class="form-grid">
           <!-- Offset and the version it was read from (add mode only; edits go per version below) -->
           <template v-if="!isEditMode">
-            <LabeledField label="Offset" required hint="Hex, without leading zeros.">
+            <LabeledField
+              label="Offset"
+              hint="Hex, without leading zeros."
+            >
               <v-text-field
                 v-model="offsetInput"
                 placeholder="123ABC"
@@ -17,7 +20,7 @@
                 class="mono-input"
               />
             </LabeledField>
-            <LabeledField label="Game version" required>
+            <LabeledField label="Game version">
               <v-select
                 v-model="form.gameVersionId"
                 :items="gameVersions"
@@ -43,6 +46,47 @@
               :items="hookableStatuses"
               item-title="name"
               item-value="hookableStatusId"
+            />
+          </LabeledField>
+        </div>
+      </FormSection>
+
+      <!-- Vtable identity -->
+      <FormSection
+        id="vtable"
+        title="Vtable slot"
+        description="Optional. Hook must have at least a vtable slot or offset."
+      >
+        <div class="form-grid">
+          <LabeledField label="Vtable">
+            <v-select
+              :model-value="vtable.target"
+              :items="targetOptions"
+              placeholder="None"
+              clearable
+              @update:model-value="setTarget"
+            />
+          </LabeledField>
+          <LabeledField v-if="vtable.target === VtableTarget.Fighter" label="Fighter kind" required>
+            <v-autocomplete
+              v-model="vtable.vanillaCharInternalName"
+              :items="fighterOptions"
+              placeholder="Pick a fighter"
+            />
+          </LabeledField>
+          <LabeledField v-if="vtable.target === VtableTarget.Weapon" label="Weapon kind" required>
+            <v-autocomplete
+              v-model="vtable.articleId"
+              :items="weaponOptions"
+              placeholder="Pick an article"
+            />
+          </LabeledField>
+          <LabeledField v-if="vtable.target" label="Slot" required>
+            <v-autocomplete
+              v-model="vtable.vtableSlotId"
+              :items="slotOptions"
+              placeholder="Pick a slot"
+              class="mono-input"
             />
           </LabeledField>
         </div>
@@ -105,7 +149,7 @@ import { useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import api from '@/services/api'
 import { useNotify } from '@/composables/useNotify'
-import { OffsetState } from '@/globals'
+import { OffsetState, VtableTarget, VTABLE_TARGET_NAMES } from '@/globals'
 import PageShell from '@/components/PageShell.vue'
 import FormLayout from '@/components/FormLayout.vue'
 import FormSection from '@/components/FormSection.vue'
@@ -142,12 +186,53 @@ const hookableStatuses = ref([])
 const gameVersions = ref([])
 const isSubmitting = ref(false)
 
+const emptyVtable = () => ({
+  target: null,
+  vanillaCharInternalName: null,
+  articleId: null,
+  vtableSlotId: null,
+})
+const vtable = ref(emptyVtable())
+const vanillaChars = ref([])
+const articles = ref([])
+const vtableSlots = ref([])
+
+const targetOptions = [VtableTarget.Fighter, VtableTarget.Weapon].map((value) => ({
+  title: VTABLE_TARGET_NAMES[value],
+  value,
+}))
+
+const fighterOptions = computed(() =>
+  vanillaChars.value
+    .map((c) => ({
+      title: `${c.displayName} (${c.vanillaCharInternalName})`,
+      value: c.vanillaCharInternalName,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title))
+)
+
+const weaponOptions = computed(() =>
+  articles.value
+    .map((a) => ({ title: `${a.vanillaCharInternalName}_${a.articleName}`, value: a.articleId }))
+    .sort((a, b) => a.title.localeCompare(b.title))
+)
+
+const slotOptions = computed(() =>
+  vtableSlots.value
+    .filter((s) => s.target === vtable.value.target)
+    .map((s) => ({ title: `${s.slotIndex} ${s.name}`, value: s.vtableSlotId }))
+)
+
+const setTarget = (target) => {
+  vtable.value = { ...emptyVtable(), target: target ?? null }
+}
+
 // Edit mode: one draft per game version, keyed by id, compared against the saved entry to decide the button.
 const offsetDrafts = ref({})
 const savingVersionId = ref(null)
 
 onMounted(async () => {
-  await Promise.all([fetchHookableStatuses(), fetchGameVersions()])
+  await Promise.all([fetchHookableStatuses(), fetchGameVersions(), fetchVtableLookups()])
 
   if (isEditMode.value && props.hookId) {
     try {
@@ -169,6 +254,25 @@ const applyHook = (data) => {
   offsetDrafts.value = Object.fromEntries(
     (data.offsets ?? []).map((o) => [o.gameVersionId, o.offset])
   )
+  vtable.value = data.vtable
+    ? {
+        target: data.vtable.target,
+        vanillaCharInternalName: data.vtable.vanillaCharInternalName ?? null,
+        articleId: data.vtable.articleId ?? null,
+        vtableSlotId: data.vtable.vtableSlotId,
+      }
+    : emptyVtable()
+}
+
+const fetchVtableLookups = async () => {
+  const [charRes, articleRes, slotRes] = await Promise.all([
+    api.get('/vanillachars'),
+    api.get('/articles'),
+    api.get('/hooks/vtable-slots'),
+  ])
+  vanillaChars.value = charRes.data
+  articles.value = articleRes.data
+  vtableSlots.value = slotRes.data
 }
 
 const fetchHookableStatuses = async () => {
@@ -216,6 +320,14 @@ const rowButtonLabel = (row) => {
   return 'Confirm'
 }
 
+const applyOffsets = (data) => {
+  hook.value.offset = data.offset ?? null
+  hook.value.offsets = data.offsets ?? []
+  offsetDrafts.value = Object.fromEntries(
+    hook.value.offsets.map((o) => [o.gameVersionId, o.offset])
+  )
+}
+
 const submitRow = async (row) => {
   const payload = { notes: form.value.notes }
   if (rowChanged(row)) payload.offset = normalizeDraft(offsetDrafts.value[row.gameVersionId])
@@ -223,9 +335,13 @@ const submitRow = async (row) => {
   savingVersionId.value = row.gameVersionId
   try {
     const res = await api.put(`/hooks/${props.hookId}/offsets/${row.gameVersionId}`, payload)
-    const others = (hook.value.offsets ?? []).filter((o) => o.gameVersionId !== row.gameVersionId)
-    hook.value.offsets = [...others, res.data].sort((a, b) => b.gameVersionId - a.gameVersionId)
-    offsetDrafts.value[row.gameVersionId] = res.data.offset
+    if (!(hook.value.offsets ?? []).length) {
+      applyOffsets((await api.get(`/hooks/${props.hookId}`)).data)
+    } else {
+      const others = (hook.value.offsets ?? []).filter((o) => o.gameVersionId !== row.gameVersionId)
+      hook.value.offsets = [...others, res.data].sort((a, b) => b.gameVersionId - a.gameVersionId)
+      offsetDrafts.value[row.gameVersionId] = res.data.offset
+    }
     notify.success(`Offset for ${row.name} ${payload.offset ? 'saved' : 'confirmed'}.`)
   } catch (err) {
     if (err.response?.status === 409 || err.response?.status === 400) {
@@ -238,10 +354,27 @@ const submitRow = async (row) => {
   }
 }
 
+const vtablePayload = () => {
+  const v = vtable.value
+  if (!v.target) return null
+  return v.target === VtableTarget.Fighter
+    ? { vtableSlotId: v.vtableSlotId, vanillaCharInternalName: v.vanillaCharInternalName }
+    : { vtableSlotId: v.vtableSlotId, articleId: v.articleId }
+}
+
 const submit = async () => {
   // Validation
-  if (!isEditMode.value && !form.value.offset) {
-    notify.warning('Offset is required')
+  const identity = vtablePayload()
+  const hasOffset = isEditMode.value ? (hook.value.offsets ?? []).length > 0 : !!form.value.offset
+  if (
+    identity &&
+    (!identity.vtableSlotId || !(identity.vanillaCharInternalName || identity.articleId))
+  ) {
+    notify.warning('A vtable slot needs both a kind and a slot')
+    return
+  }
+  if (!hasOffset && !identity) {
+    notify.warning('A hook needs an offset, a vtable slot, or both')
     return
   }
   if (!form.value.description) {
@@ -254,8 +387,9 @@ const submit = async () => {
         description: form.value.description,
         hookableStatusId: form.value.hookableStatusId,
         notes: form.value.notes,
+        ...(identity || hook.value.vtable ? { vtable: identity ?? {} } : {}),
       }
-    : { ...form.value }
+    : { ...form.value, offset: form.value.offset || null, vtable: identity }
 
   isSubmitting.value = true
   try {

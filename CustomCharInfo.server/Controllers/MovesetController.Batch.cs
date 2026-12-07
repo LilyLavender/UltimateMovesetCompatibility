@@ -100,7 +100,27 @@ namespace CustomCharInfo.server.Controllers
                         .ToList(),
                     Hooks = m.MovesetHooks
                         .OrderBy(mh => mh.SortOrder)
-                        .Select(mh => new { mh.HookId, mh.Hook.Offset, mh.Hook.HookableStatusId, mh.Edition, mh.SlotHookUnderDionysus })
+                        .Select(mh => new
+                        {
+                            mh.HookId,
+                            mh.Hook.Offset,
+                            Vtable = mh.Hook.VtableSlotId == null ? null : new HookVtableDto
+                            {
+                                VtableSlotId = mh.Hook.VtableSlot!.VtableSlotId,
+                                Target = mh.Hook.VtableSlot.Target,
+                                SlotIndex = mh.Hook.VtableSlot.SlotIndex,
+                                SlotName = mh.Hook.VtableSlot.Name,
+                                VanillaCharInternalName = mh.Hook.VanillaCharInternalName,
+                                ArticleId = mh.Hook.ArticleId,
+                                Kind = mh.Hook.ArticleId == null
+                                    ? mh.Hook.VanillaCharInternalName!
+                                    : mh.Hook.Article!.VanillaCharInternalName + "_" + mh.Hook.Article.ArticleName
+                            },
+                            mh.Hook.HookableStatusId,
+                            mh.Edition,
+                            mh.SlotHookUnderDionysus,
+                            mh.Method
+                        })
                         .ToList(),
                     Constants = m.MovesetConstants
                         .OrderBy(mc => mc.SortOrder)

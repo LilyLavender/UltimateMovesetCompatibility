@@ -5,7 +5,23 @@ import {
   CONTRIBUTION_ROLE_NAMES,
   CONTRIBUTION_ROLE_ORDER,
   PROFILE_CONTRIBUTION_ROLES,
+  VtableTarget,
+  VTABLE_TARGET_NAMES,
+  HookMethod,
+  HOOK_METHOD_NAMES,
 } from '@/globals'
+
+describe('hook lookups', () => {
+  it('mirrors the vtable targets and names each one', () => {
+    expect(VtableTarget).toEqual({ Fighter: 1, Weapon: 2 })
+    expect(Object.keys(VTABLE_TARGET_NAMES).map(Number)).toEqual(Object.values(VtableTarget))
+  })
+
+  it('mirrors the hook methods and names each one', () => {
+    expect(HookMethod).toEqual({ OffsetPatch: 0, SmashlineKind: 1, SmashlineCostume: 2 })
+    expect(Object.keys(HOOK_METHOD_NAMES).map(Number)).toEqual(Object.values(HookMethod))
+  })
+})
 
 describe('ContributionRole', () => {
   it('names every role and orders every role exactly once', () => {

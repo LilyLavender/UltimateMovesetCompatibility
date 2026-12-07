@@ -32,10 +32,12 @@
       </div>
 
       <p v-if="mode === 'check'" class="subtitle">
-        Click two movesets to check if they work together. Up to {{ MAX_PREVIEW }} can be checked at once.
+        Click two movesets to check if they work together. Up to {{ MAX_PREVIEW }} can be checked at
+        once.
       </p>
       <p v-else class="subtitle">
-        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as compatible with each other in one go.
+        Select every moveset you run together (up to {{ MAX_GROUP }}) and report all of them as
+        compatible with each other in one go.
       </p>
 
       <!-- Group selection bar -->
@@ -148,9 +150,9 @@
                     }}</v-icon>
                     <span class="group-pair__names">{{ pair.nameA }} + {{ pair.nameB }}</span>
                     <span class="group-pair__label">{{ GROUP_SEVERITY[pair.severity].label }}</span>
-                    <span v-if="pair.hookOffsets.length" class="group-pair__hooks">
-                      shared hook{{ pair.hookOffsets.length === 1 ? '' : 's' }}:
-                      {{ pair.hookOffsets.map(formatOffset).join(', ') }}
+                    <span v-if="pair.hookNames.length" class="group-pair__hooks">
+                      shared hook{{ pair.hookNames.length === 1 ? '' : 's' }}:
+                      {{ pair.hookNames.join(', ') }}
                     </span>
                     <span v-else-if="pair.articleCount" class="group-pair__hooks">
                       {{ pair.articleCount }} shared article{{ pair.articleCount === 1 ? '' : 's' }}
@@ -359,7 +361,7 @@
                       class="conflict-icon"
                       >mdi-alert</v-icon
                     >
-                    {{ formatOffset(mh.hook.offset) }}
+                    {{ hookName(mh.hook, mh.hook.method) }}
                   </li>
                   <li v-if="!result.a.movesetHooks.length" class="compare-none">none</li>
                 </ul>
@@ -445,7 +447,7 @@
                       class="conflict-icon"
                       >mdi-alert</v-icon
                     >
-                    {{ formatOffset(mh.hook.offset) }}
+                    {{ hookName(mh.hook, mh.hook.method) }}
                   </li>
                   <li v-if="!result.b.movesetHooks.length" class="compare-none">none</li>
                 </ul>
@@ -519,6 +521,7 @@ import {
 } from '@/globals'
 import { PredictEdition, rowsOfEdition } from '@/services/dionysus'
 import { formatOffset } from '@/services/offsets'
+import { hookName, vtableName } from '@/services/hooks'
 import { formatSlotRange } from '@/services/slots'
 
 import { useDialogProps } from '@/composables/useDialogProps'
@@ -531,6 +534,8 @@ import Skeleton from '@/components/Skeleton.vue'
 
 const SlotConflict = { Fixed: 'fixed', Reslot: 'reslot' }
 const GlobalOpff = { Both: 'both', One: 'one' }
+
+const conflictName = (hook) => (hook.otherHookId ? vtableName(hook) : hookName(hook))
 const SLOT_CONFLICT_SHORT = {
   [SlotConflict.Fixed]: 'same slots, neither can be moved',
   [SlotConflict.Reslot]: 'same slots, one must be moved',
@@ -692,7 +697,7 @@ const buildPredictedPairs = async () => {
     nameA: nameOf(p.moveset1.movesetId),
     nameB: nameOf(p.moveset2.movesetId),
     severity: p.severity,
-    hookOffsets: p.conflictingHooks.map((h) => h.offset),
+    hookNames: p.conflictingHooks.map(conflictName),
     articleCount: p.conflictingArticleIds.length,
     slotConflict: p.slotConflict,
     constantValues: (p.conflictingConstants ?? []).map((c) => c.value),
@@ -835,32 +840,28 @@ const runCheck = async () => {
       })
     }
 
-    for (const hookId of conflictingHookIds) {
-      const mhA = (a.movesetHooks ?? []).find((h) => h.hook.hookId === hookId)
-      if (!mhA) continue
-      const sid = mhA.hook.hookableStatusId
-      const slotHookClash = (pair.conflictingHooks ?? []).some(
-        (h) => h.hookId === hookId && h.slotHookClash
-      )
-      if (slotHookClash) {
+    for (const hook of pair.conflictingHooks ?? []) {
+      const name = conflictName(hook)
+      const sid = hook.hookableStatusId
+      if (hook.slotHookClash) {
         issues.push({
           severity: 'incompatible',
-          message: `One moveset hooks ${formatOffset(mhA.hook.offset)} for its own fighter through Dionysus and the other hooks the same function for every fighter. The game will crash at boot.`,
+          message: `One moveset hooks ${name} for its own costumes only and the other hooks the same function for every fighter. The game will crash at boot.`,
         })
       } else if (sid === HookableStatus.MoreThanOnce) {
         issues.push({
           severity: 'warning',
-          message: `Both movesets use hook ${formatOffset(mhA.hook.offset)}. This hook supports multiple uses, but too many at the same offset may still cause issues.`,
+          message: `Both movesets use hook ${name}. This hook supports multiple uses, but too many on the same hook may still cause issues.`,
         })
       } else if (sid === HookableStatus.OnlyOnce) {
         issues.push({
           severity: 'incompatible',
-          message: `Both movesets use hook ${formatOffset(mhA.hook.offset)} - this hook can only be used once and will cause a crash.`,
+          message: `Both movesets use hook ${name} - this hook can only be used once and will cause a crash.`,
         })
       } else {
         issues.push({
           severity: 'predicted-incompat',
-          message: `Both movesets use hook ${formatOffset(mhA.hook.offset)}. This hook's behavior with multiple users is untested. It will likely crash.`,
+          message: `Both movesets use hook ${name}. This hook's behavior with multiple users is untested. It will likely crash.`,
         })
       }
     }

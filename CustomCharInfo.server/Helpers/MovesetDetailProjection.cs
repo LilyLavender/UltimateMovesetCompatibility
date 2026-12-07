@@ -121,10 +121,23 @@ namespace CustomCharInfo.server.Helpers
                         SortOrder = mh.SortOrder,
                         Edition = mh.Edition,
                         SlotHookUnderDionysus = mh.SlotHookUnderDionysus,
+                        Method = mh.Method,
                         Hook = new HookSummaryDto
                         {
                             HookId = mh.Hook.HookId,
                             Offset = mh.Hook.Offset,
+                            Vtable = mh.Hook.VtableSlotId == null ? null : new HookVtableDto
+                            {
+                                VtableSlotId = mh.Hook.VtableSlot!.VtableSlotId,
+                                Target = mh.Hook.VtableSlot.Target,
+                                SlotIndex = mh.Hook.VtableSlot.SlotIndex,
+                                SlotName = mh.Hook.VtableSlot.Name,
+                                VanillaCharInternalName = mh.Hook.VanillaCharInternalName,
+                                ArticleId = mh.Hook.ArticleId,
+                                Kind = mh.Hook.ArticleId == null
+                                    ? mh.Hook.VanillaCharInternalName!
+                                    : mh.Hook.Article!.VanillaCharInternalName + "_" + mh.Hook.Article.ArticleName
+                            },
                             Description = mh.Hook.Description,
                             HookableStatusId = mh.Hook.HookableStatusId
                         }

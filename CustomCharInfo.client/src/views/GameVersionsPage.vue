@@ -210,7 +210,7 @@ const entriesFor = (version) =>
 const countFor = (version, stateId) =>
   entriesFor(version).filter((o) => o.offsetStateId === stateId).length
 
-const missingFor = (version) => hooks.value.length - entriesFor(version).length
+const missingFor = (version) => hooks.value.filter((h) => h.offsets?.length).length - entriesFor(version).length
 
 const load = async () => {
   try {

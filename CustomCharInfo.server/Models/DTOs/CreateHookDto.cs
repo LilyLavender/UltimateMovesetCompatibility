@@ -4,11 +4,12 @@ namespace CustomCharInfo.server.Models.DTOs
 {
     public class CreateHookDto
     {
-        [Required, MaxLength(12)]
-        public string Offset { get; set; }
+        [MaxLength(12)]
+        public string? Offset { get; set; }
 
-        // The game version Offset was read from. Defaults to the newest version.
         public int? GameVersionId { get; set; }
+
+        public HookVtableInputDto? Vtable { get; set; }
 
         [Required]
         public string Description { get; set; }

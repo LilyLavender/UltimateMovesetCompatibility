@@ -53,9 +53,18 @@ namespace CustomCharInfo.server.Helpers
             var vanillaNameMap = await context.VanillaChars
                 .Where(vc => allVanillaNames.Contains(vc.VanillaCharInternalName))
                 .ToDictionaryAsync(vc => vc.VanillaCharInternalName, vc => vc.DisplayName);
-            var hookLabelMap = await context.Hooks
+            var hookRows = await context.Hooks
                 .Where(h => allHookIds.Contains(h.HookId))
-                .ToDictionaryAsync(h => h.HookId, h => $"0x{h.Offset} ({h.Description})");
+                .Select(h => new
+                {
+                    h.HookId,
+                    h.Offset,
+                    h.Description,
+                    SlotName = h.VtableSlot != null ? h.VtableSlot.Name : null,
+                    Kind = h.ArticleId != null ? h.Article!.VanillaCharInternalName + "_" + h.Article.ArticleName : h.VanillaCharInternalName
+                })
+                .ToListAsync();
+            var hookLabelMap = hookRows.ToDictionary(h => h.HookId, h => $"{HookVtables.Describe(h.Offset, h.Kind, h.SlotName)} ({h.Description})");
             var articleLabelMap = await context.Articles
                 .Where(a => allArticleIds.Contains(a.ArticleId))
                 .ToDictionaryAsync(a => a.ArticleId, a => $"{a.VanillaCharInternalName}_{a.ArticleName}");
@@ -91,7 +100,7 @@ namespace CustomCharInfo.server.Helpers
                     .Select(d => depNameMap.TryGetValue(d.DependencyId, out var n) ? n : d.DependencyId.ToString())
                     .OrderBy(x => x)),
                 Hooks         = string.Join(", ", moveset.MovesetHooks
-                    .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
+                    .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus) + HookVtables.MethodSuffix(h.Method))
                     .OrderBy(x => x)),
                 Articles      = string.Join(", ", moveset.MovesetArticles
                     .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))
@@ -112,7 +121,7 @@ namespace CustomCharInfo.server.Helpers
                 .Select(did => depNameMap.TryGetValue(did, out var n) ? n : did.ToString())
                 .OrderBy(x => x));
             var newHooks = string.Join(", ", (dto.Hooks ?? new())
-                .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus))
+                .Select(h => (hookLabelMap.TryGetValue(h.HookId, out var l) ? $"{l}: {h.Description}" : h.Description) + MovesetDionysus.DiffSuffix(h.Edition, h.SlotHookUnderDionysus) + HookVtables.MethodSuffix(h.Method))
                 .OrderBy(x => x));
             var newArticles = string.Join(", ", (dto.Articles ?? new())
                 .Select(a => (articleLabelMap.TryGetValue(a.ArticleId, out var l) ? $"{l} as {a.ModdedName}" : a.ModdedName) + MovesetDionysus.DiffSuffix(a.Edition))

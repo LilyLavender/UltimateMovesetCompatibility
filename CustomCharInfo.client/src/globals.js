@@ -98,6 +98,28 @@ export const HookableStatus = Object.freeze({
   MoreThanOnce: 3,
 })
 
+export const VtableTarget = Object.freeze({
+  Fighter: 1,
+  Weapon: 2,
+})
+
+export const VTABLE_TARGET_NAMES = Object.freeze({
+  [VtableTarget.Fighter]: 'Fighter',
+  [VtableTarget.Weapon]: 'Weapon',
+})
+
+export const HookMethod = Object.freeze({
+  OffsetPatch: 0,
+  SmashlineKind: 1,
+  SmashlineCostume: 2,
+})
+
+export const HOOK_METHOD_NAMES = Object.freeze({
+  [HookMethod.OffsetPatch]: 'Offset patch',
+  [HookMethod.SmashlineKind]: 'Smashline, whole fighter',
+  [HookMethod.SmashlineCostume]: 'Smashline, per costume',
+})
+
 // Mirrors OffsetState.OffsetStateId server-side (seeded in OffsetState lookup table).
 // How a hook's offset for one game version was produced.
 export const OffsetState = Object.freeze({

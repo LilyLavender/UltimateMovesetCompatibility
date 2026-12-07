@@ -167,7 +167,9 @@
 
           <dl v-else-if="form.itemTypeId === ItemType.Hook" class="panel hook-preview">
             <dt>Offset</dt>
-            <dd class="mono">{{ formatOffset(selectedFull.offset) }}</dd>
+            <dd class="mono">{{ formatOffset(selectedFull.offset) || 'None' }}</dd>
+            <dt>Vtable slot</dt>
+            <dd class="mono">{{ vtableName(selectedFull.vtable) || 'None' }}</dd>
             <dt>Description</dt>
             <dd>{{ selectedFull.description }}</dd>
             <dt>Status</dt>
@@ -207,6 +209,7 @@ import seriesIconUnknown from '@/assets/series_icon_unknown.png'
 import { ItemType, AcceptanceState } from '@/globals'
 import { PILL_COLORS } from '@/services/acceptanceStateDisplay'
 import { formatOffset } from '@/services/offsets'
+import { hookName, vtableName, compareHooks } from '@/services/hooks'
 
 const apiUrl = import.meta.env.VITE_API_URL
 const resolveIconUrl = (path) =>
@@ -291,6 +294,7 @@ const getItemName = (log) =>
   log.item?.name ??
   log.item?.seriesName ??
   (log.item?.offset ? formatOffset(log.item.offset) : undefined) ??
+  log.item?.description ??
   log.item?.label ??
   '(deleted)'
 
@@ -356,11 +360,11 @@ const fetchItems = async () => {
       items.value = sorted.map((s) => ({ id: s.seriesId, name: s.seriesName }))
     } else if (form.value.itemTypeId === ItemType.Hook) {
       const res = await api.get('/hooks')
-      const sorted = res.data.sort((a, b) => a.offset.localeCompare(b.offset))
+      const sorted = res.data.sort(compareHooks)
       fullItemsById.value = Object.fromEntries(sorted.map((h) => [h.hookId, h]))
       items.value = sorted.map((h) => ({
         id: h.hookId,
-        name: `${formatOffset(h.offset)} - ${h.description}`,
+        name: `${hookName(h)} - ${h.description}`,
       }))
     } else {
       fullItemsById.value = {}

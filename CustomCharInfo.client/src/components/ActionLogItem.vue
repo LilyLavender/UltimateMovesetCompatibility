@@ -57,7 +57,7 @@
       <h4 v-else-if="log.itemType.itemTypeId === ItemType.Hook" class="log-item__what">
         <span class="log-item__kind">Hook</span>
         <router-link v-if="log.item?.hookId" :to="{ name: 'Hooks' }" class="mono">
-          {{ formatOffset(log.item.offset) }}
+          {{ log.item.offset ? formatOffset(log.item.offset) : log.item.description }}
         </router-link>
         <span v-else class="mono">{{
           log.item?.offset ? formatOffset(log.item.offset) : '(deleted)'

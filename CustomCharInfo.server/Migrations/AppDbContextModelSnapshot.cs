@@ -447,6 +447,9 @@ namespace CustomCharInfo.server.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("HookId"));
 
+                    b.Property<int?>("ArticleId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
@@ -455,13 +458,25 @@ namespace CustomCharInfo.server.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Offset")
-                        .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<string>("VanillaCharInternalName")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<int?>("VtableSlotId")
+                        .HasColumnType("integer");
+
                     b.HasKey("HookId");
 
+                    b.HasIndex("ArticleId");
+
                     b.HasIndex("HookableStatusId");
+
+                    b.HasIndex("VanillaCharInternalName");
+
+                    b.HasIndex("VtableSlotId");
 
                     b.ToTable("Hooks");
                 });
@@ -996,6 +1011,9 @@ namespace CustomCharInfo.server.Migrations
                     b.Property<int>("Edition")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Method")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("SlotHookUnderDionysus")
                         .HasColumnType("boolean");
 
@@ -1412,6 +1430,33 @@ namespace CustomCharInfo.server.Migrations
                     b.ToTable("VanillaChars");
                 });
 
+            modelBuilder.Entity("CustomCharInfo.server.Models.VtableSlot", b =>
+                {
+                    b.Property<int>("VtableSlotId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("VtableSlotId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("SlotIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer");
+
+                    b.HasKey("VtableSlotId");
+
+                    b.HasIndex("Target", "SlotIndex")
+                        .IsUnique();
+
+                    b.ToTable("VtableSlots");
+                });
+
             modelBuilder.Entity("CustomCharInfo.server.Models.WatchedRepo", b =>
                 {
                     b.Property<int>("WatchedRepoId")
@@ -1610,13 +1655,34 @@ namespace CustomCharInfo.server.Migrations
 
             modelBuilder.Entity("CustomCharInfo.server.Models.Hook", b =>
                 {
+                    b.HasOne("CustomCharInfo.server.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CustomCharInfo.server.Models.HookableStatus", "HookableStatus")
                         .WithMany("Hooks")
                         .HasForeignKey("HookableStatusId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CustomCharInfo.server.Models.VanillaChar", "VanillaChar")
+                        .WithMany()
+                        .HasForeignKey("VanillaCharInternalName")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CustomCharInfo.server.Models.VtableSlot", "VtableSlot")
+                        .WithMany()
+                        .HasForeignKey("VtableSlotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Article");
+
                     b.Navigation("HookableStatus");
+
+                    b.Navigation("VanillaChar");
+
+                    b.Navigation("VtableSlot");
                 });
 
             modelBuilder.Entity("CustomCharInfo.server.Models.HookOffset", b =>

@@ -416,6 +416,7 @@ import {
   CONTRIBUTION_ROLE_NAMES,
   DionysusMode,
   Edition,
+  HookMethod,
 } from '@/globals'
 import {
   MAX_DIONYSUS_SLOT_COUNT,
@@ -712,10 +713,12 @@ onMounted(async () => {
         res.data.movesetHooks?.map((h) => ({
           hookId: h.hook.hookId,
           offset: h.hook.offset,
+          vtable: h.hook.vtable ?? null,
           hookDescription: h.hook.description,
           description: h.description,
           edition: h.edition ?? Edition.Both,
           slotHookUnderDionysus: !!h.slotHookUnderDionysus,
+          method: h.method ?? HookMethod.OffsetPatch,
         })) || []
       form.value.constants =
         res.data.movesetConstants?.map((c) => ({

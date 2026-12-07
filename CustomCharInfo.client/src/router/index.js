@@ -50,6 +50,7 @@ import ConstantsGuide from '@/views/ConstantsGuide.vue'
 import AddHook from '@/views/AddHook.vue'
 import EditHook from '@/views/EditHook.vue'
 import GameVersionsPage from '@/views/GameVersionsPage.vue'
+import VtableSlotsPage from '@/views/VtableSlotsPage.vue'
 import CompatibilityVotesPage from '@/views/CompatibilityVotesPage.vue'
 import UpcomingOrderPage from '@/views/UpcomingOrderPage.vue'
 import MovesetViewsPage from '@/views/MovesetViewsPage.vue'
@@ -354,6 +355,13 @@ const routes = [
     name: 'GameVersions',
     component: GameVersionsPage,
     meta: { title: 'Game Versions' },
+    beforeEnter: createAuthGuard(isAdmin),
+  },
+  {
+    path: '/vtable-slots',
+    name: 'VtableSlots',
+    component: VtableSlotsPage,
+    meta: { title: 'Vtable Slots' },
     beforeEnter: createAuthGuard(isAdmin),
   },
   {

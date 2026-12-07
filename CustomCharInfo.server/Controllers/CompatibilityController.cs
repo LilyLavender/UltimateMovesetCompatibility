@@ -151,7 +151,23 @@ namespace CustomCharInfo.server.Controllers
                         .Select(mc => new { mc.Value, mc.Kind })
                         .ToList(),
                     Hooks = m.MovesetHooks
-                        .Select(mh => new { mh.HookId, mh.Hook.HookableStatusId, mh.Hook.Offset, mh.Hook.Description, mh.Edition, mh.SlotHookUnderDionysus })
+                        .Select(mh => new
+                        {
+                            mh.HookId,
+                            mh.Hook.HookableStatusId,
+                            mh.Hook.Offset,
+                            mh.Hook.Description,
+                            mh.Edition,
+                            mh.SlotHookUnderDionysus,
+                            mh.Method,
+                            mh.Hook.VtableSlotId,
+                            mh.Hook.VanillaCharInternalName,
+                            mh.Hook.ArticleId,
+                            SlotName = mh.Hook.VtableSlot != null ? mh.Hook.VtableSlot.Name : null,
+                            Kind = mh.Hook.ArticleId != null
+                                ? mh.Hook.Article!.VanillaCharInternalName + "_" + mh.Hook.Article.ArticleName
+                                : mh.Hook.VanillaCharInternalName
+                        })
                         .ToList(),
                     Articles = m.MovesetArticles
                         .Select(ma => new { ma.ArticleId, Name = ma.Article.VanillaCharInternalName + "_" + ma.Article.ArticleName, ma.ModdedName, ma.Edition })
@@ -180,7 +196,19 @@ namespace CustomCharInfo.server.Controllers
                         RequiresDionysus = m.DionysusMode == DionysusModes.DionysusOnly,
                         Hooks = m.Hooks
                             .Where(h => h.Edition != otherEdition)
-                            .Select(h => new { h.HookId, h.HookableStatusId, h.Offset, h.Description, IsSlotHook = isDionysus && h.SlotHookUnderDionysus })
+                            .Select(h => new
+                            {
+                                h.HookId,
+                                h.HookableStatusId,
+                                h.Offset,
+                                h.Description,
+                                h.VtableSlotId,
+                                h.VanillaCharInternalName,
+                                h.ArticleId,
+                                h.SlotName,
+                                h.Kind,
+                                IsPerCostume = h.Method == HookMethods.SmashlineCostume || (isDionysus && h.SlotHookUnderDionysus)
+                            })
                             .ToList(),
                         Articles = m.Articles
                             .Where(x => x.Edition != otherEdition)
@@ -201,6 +229,13 @@ namespace CustomCharInfo.server.Controllers
 
             int SeverityRank(string s) => Array.IndexOf(SeverityOrder, s);
 
+            static int Strictness(int hookableStatusId) => hookableStatusId switch
+            {
+                HookableStatuses.OnlyOnce => 2,
+                HookableStatuses.MoreThanOnce => 0,
+                _ => 1,
+            };
+
             var pairs = new List<object>();
             var overallSeverity = "compatible";
 
@@ -218,21 +253,41 @@ namespace CustomCharInfo.server.Controllers
                     }
 
                     var conflictingHookIds = new List<int>();
-                    var slotHookClashIds = new List<int>();
+                    var conflictingHooks = new List<object>();
                     foreach (var hookA in a.Hooks)
                     {
-                        var hookB = b.Hooks.FirstOrDefault(h => h.HookId == hookA.HookId);
+                        var hookB = b.Hooks.FirstOrDefault(h => h.HookId == hookA.HookId)
+                            ?? b.Hooks.FirstOrDefault(h => hookA.VtableSlotId != null
+                                && h.VtableSlotId == hookA.VtableSlotId
+                                && h.VanillaCharInternalName == hookA.VanillaCharInternalName
+                                && h.ArticleId == hookA.ArticleId);
                         if (hookB == null) continue;
-                        if (hookA.IsSlotHook && hookB.IsSlotHook) continue;
+                        if (hookA.IsPerCostume && hookB.IsPerCostume) continue;
+
+                        bool perCostumeClash = hookA.IsPerCostume || hookB.IsPerCostume;
+                        int statusId = Strictness(hookB.HookableStatusId) > Strictness(hookA.HookableStatusId)
+                            ? hookB.HookableStatusId
+                            : hookA.HookableStatusId;
+
                         conflictingHookIds.Add(hookA.HookId);
-                        if (hookA.IsSlotHook || hookB.IsSlotHook)
+                        if (hookB.HookId != hookA.HookId) conflictingHookIds.Add(hookB.HookId);
+                        conflictingHooks.Add(new
                         {
-                            slotHookClashIds.Add(hookA.HookId);
+                            hookA.HookId,
+                            OtherHookId = hookB.HookId != hookA.HookId ? (int?)hookB.HookId : null,
+                            Offset = hookA.Offset ?? hookB.Offset,
+                            hookA.Kind,
+                            hookA.SlotName,
+                            hookA.Description,
+                            HookableStatusId = statusId,
+                            SlotHookClash = perCostumeClash
+                        });
+
+                        if (perCostumeClash)
                             Escalate("incompatible");
-                        }
-                        else if (hookA.HookableStatusId == HookableStatuses.MoreThanOnce)
+                        else if (statusId == HookableStatuses.MoreThanOnce)
                             Escalate("warning");
-                        else if (hookA.HookableStatusId == HookableStatuses.OnlyOnce)
+                        else if (statusId == HookableStatuses.OnlyOnce)
                             Escalate("incompatible");
                         else
                             Escalate("predicted-incompat");
@@ -303,12 +358,9 @@ namespace CustomCharInfo.server.Controllers
                         RequiresDionysus = dionysus
                             ? new List<int>()
                             : new[] { a, b }.Where(m => m.RequiresDionysus).Select(m => m.MovesetId).ToList(),
-                        ConflictingHookIds = conflictingHookIds,
+                        ConflictingHookIds = conflictingHookIds.Distinct().ToList(),
                         ConflictingArticleIds = conflictingArticleIds,
-                        ConflictingHooks = a.Hooks
-                            .Where(h => conflictingHookIds.Contains(h.HookId))
-                            .Select(h => new { h.HookId, h.Offset, h.Description, h.HookableStatusId, SlotHookClash = slotHookClashIds.Contains(h.HookId) })
-                            .ToList(),
+                        ConflictingHooks = conflictingHooks,
                         ConflictingArticles = a.Articles
                             .Where(x => conflictingArticleIds.Contains(x.ArticleId))
                             .Select(x => new { x.ArticleId, x.Name, SameModdedName = sameNameArticleIds.Contains(x.ArticleId) })

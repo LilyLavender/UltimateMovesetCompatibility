@@ -310,17 +310,23 @@
           <v-table density="compact">
             <thead>
               <tr>
-                <th>Offset</th>
                 <th>Hook</th>
+                <th>Description</th>
                 <th>Usage</th>
                 <th v-if="hooksHaveEditions">Release</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="mh in moveset.movesetHooks" :key="mh.hookId ?? mh.hook.offset">
-                <td class="mono cell-nowrap">{{ formatOffset(mh.hook.offset) }}</td>
+                <td class="mono cell-nowrap">{{ hookName(mh.hook, mh.method) }}</td>
                 <td>
                   {{ mh.hook.description }}
+                  <StatusTag v-if="isSmashlineMethod(mh.method)" variant="neutral" class="slot-tag">
+                    <v-tooltip activator="parent" location="top">
+                      {{ methodTooltip(mh.method) }}
+                    </v-tooltip>
+                    {{ HOOK_METHOD_NAMES[mh.method] }}
+                  </StatusTag>
                   <StatusTag v-if="mh.slotHookUnderDionysus" variant="neutral" class="slot-tag">
                     <v-tooltip activator="parent" location="top">
                       Under Dionysus this is hooked for this fighter only.
@@ -389,6 +395,8 @@ import {
   CONSTANT_KIND_NAMES,
   Edition,
   EDITION_NAMES,
+  HookMethod,
+  HOOK_METHOD_NAMES,
 } from '@/globals'
 import {
   DEFAULT_DIONYSUS_SLOT_COUNT,
@@ -397,6 +405,7 @@ import {
 } from '@/services/dionysus'
 import { dateOnlyStringToLocalDate } from '@/services/dateOnly'
 import { formatOffset } from '@/services/offsets'
+import { hookName, isSmashlineMethod } from '@/services/hooks'
 import { formatSlotRange } from '@/services/slots'
 import { modIdFromUrl, fetchModLastUpdate } from '@/services/gamebanana'
 import { formatRoles } from '@/services/contributionRoles'
@@ -484,6 +493,11 @@ const dionysusSlotsText = computed(() => {
 const articlesHaveEditions = computed(() =>
   (moveset.value?.movesetArticles ?? []).some((ma) => ma.edition)
 )
+const methodTooltip = (method) =>
+  method === HookMethod.SmashlineCostume
+    ? "Replaced through Smashline for this moveset's costumes only."
+    : 'Replaced through Smashline for every costume of the fighter or article.'
+
 const hooksHaveEditions = computed(() =>
   (moveset.value?.movesetHooks ?? []).some((mh) => mh.edition)
 )

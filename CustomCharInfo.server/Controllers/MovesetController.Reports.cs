@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CustomCharInfo.server.Models;
 using CustomCharInfo.server.Helpers;
+using CustomCharInfo.server.Models.DTOs;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.OutputCaching;
@@ -194,11 +195,25 @@ namespace CustomCharInfo.server.Controllers
                     // Hooks
                     Hooks = x.Moveset.MovesetHooks.Select(mh => new
                     {
+                        mh.HookId,
                         mh.Hook.Offset,
+                        Vtable = mh.Hook.VtableSlotId == null ? null : new HookVtableDto
+                        {
+                            VtableSlotId = mh.Hook.VtableSlot!.VtableSlotId,
+                            Target = mh.Hook.VtableSlot.Target,
+                            SlotIndex = mh.Hook.VtableSlot.SlotIndex,
+                            SlotName = mh.Hook.VtableSlot.Name,
+                            VanillaCharInternalName = mh.Hook.VanillaCharInternalName,
+                            ArticleId = mh.Hook.ArticleId,
+                            Kind = mh.Hook.ArticleId == null
+                                ? mh.Hook.VanillaCharInternalName!
+                                : mh.Hook.Article!.VanillaCharInternalName + "_" + mh.Hook.Article.ArticleName
+                        },
                         mh.Hook.Description,
                         Usage = x.Moveset.PrivateMoveset == true ? "???" : mh.Description,
                         mh.Edition,
-                        mh.SlotHookUnderDionysus
+                        mh.SlotHookUnderDionysus,
+                        mh.Method
                     })
                 })
                 .ToListAsync();

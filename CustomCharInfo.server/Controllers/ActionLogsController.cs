@@ -104,7 +104,7 @@ namespace CustomCharInfo.server.Controllers
             public Dictionary<int, (int Id, string Name)> Movesets { get; set; } = new();
             public Dictionary<int, (int Id, string Name)> Modders { get; set; } = new();
             public Dictionary<int, (int Id, string Name)> Series { get; set; } = new();
-            public Dictionary<int, (int Id, string Offset)> Hooks { get; set; } = new();
+            public Dictionary<int, (int Id, string? Offset, string Description)> Hooks { get; set; } = new();
             public Dictionary<int, (int Id, string Label)> PluginVersions { get; set; } = new();
         }
 
@@ -134,8 +134,8 @@ namespace CustomCharInfo.server.Controllers
 
             var hooks = await _context.Hooks
                 .Where(h => hookIds.Contains(h.HookId))
-                .Select(h => new { h.HookId, h.Offset })
-                .ToDictionaryAsync(h => h.HookId, h => (h.HookId, h.Offset));
+                .Select(h => new { h.HookId, h.Offset, h.Description })
+                .ToDictionaryAsync(h => h.HookId, h => (h.HookId, h.Offset, h.Description));
 
             var pluginVersionIds = logs.Where(l => l.ItemTypeId == ItemTypes.Plugin).Select(l => l.ItemId).Distinct().ToList();
             var pluginVersions = await _context.PluginVersions
@@ -168,7 +168,8 @@ namespace CustomCharInfo.server.Controllers
                 4 when lookups.Hooks.TryGetValue(a.ItemId, out var hook) => new
                 {
                     HookId = hook.Id,
-                    Offset = hook.Offset
+                    Offset = hook.Offset,
+                    Description = hook.Description
                 },
                 5 when lookups.PluginVersions.TryGetValue(a.ItemId, out var pluginVersion) => new
                 {

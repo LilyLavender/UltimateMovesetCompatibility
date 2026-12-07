@@ -32,6 +32,7 @@ namespace CustomCharInfo.server.Data
         public DbSet<GameVersion> GameVersions { get; set; }
         public DbSet<GameVersionShift> GameVersionShifts { get; set; }
         public DbSet<HookOffset> HookOffsets { get; set; }
+        public DbSet<VtableSlot> VtableSlots { get; set; }
         public DbSet<OffsetState> OffsetStates { get; set; }
         public DbSet<VanillaChar> VanillaChars { get; set; }
         public DbSet<ReleaseState> ReleaseStates { get; set; }
@@ -188,6 +189,28 @@ namespace CustomCharInfo.server.Data
             modelBuilder.Entity<GameVersion>()
                 .HasIndex(gv => gv.Name)
                 .IsUnique();
+
+            modelBuilder.Entity<VtableSlot>()
+                .HasIndex(vs => new { vs.Target, vs.SlotIndex })
+                .IsUnique();
+
+            modelBuilder.Entity<Hook>()
+                .HasOne(h => h.VtableSlot)
+                .WithMany()
+                .HasForeignKey(h => h.VtableSlotId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Hook>()
+                .HasOne(h => h.VanillaChar)
+                .WithMany()
+                .HasForeignKey(h => h.VanillaCharInternalName)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Hook>()
+                .HasOne(h => h.Article)
+                .WithMany()
+                .HasForeignKey(h => h.ArticleId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<GameVersion>()
                 .HasIndex(gv => gv.SortOrder)

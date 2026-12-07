@@ -47,7 +47,7 @@
           :aria-pressed="showHooks"
           @click="toggleGroup('hooks')"
         >
-          Hooks ({{ hookKeys.length }})
+          Hooks ({{ hookColumns.length }})
         </AppButton>
         <v-text-field
           v-if="showHooks"
@@ -121,9 +121,9 @@
 
         <!-- Hooks -->
         <template
-          v-for="key in visibleHookKeys"
-          :key="`hook-${key}`"
-          #[`item.hook:${key}`]="{ value }"
+          v-for="hook in visibleHookColumns"
+          :key="`hook-${hook.hookId}`"
+          #[`item.hook:${hook.hookId}`]="{ value }"
         >
           <StatusTag v-if="value" variant="neutral">{{ value }}</StatusTag>
         </template>
@@ -136,7 +136,8 @@
 import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
-import { formatOffset } from '@/services/offsets'
+import { HOOK_METHOD_NAMES } from '@/globals'
+import { hookName, compareHooks, isSmashlineMethod } from '@/services/hooks'
 import { dionysusSummary, costumeCountText } from '@/services/dionysus'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
@@ -248,10 +249,10 @@ const articleKeys = computed(() => {
   return [...set].sort(compareText)
 })
 
-const hookKeys = computed(() => {
-  const set = new Set()
-  movesets.value.forEach((m) => m.hooks.forEach((h) => set.add(h.offset)))
-  return [...set].sort(compareText)
+const hookColumns = computed(() => {
+  const byId = new Map()
+  movesets.value.forEach((m) => m.hooks.forEach((h) => byId.set(h.hookId, h)))
+  return [...byId.values()].sort(compareHooks)
 })
 
 const visibleArticleKeys = computed(() => {
@@ -261,10 +262,12 @@ const visibleArticleKeys = computed(() => {
 })
 
 // Offsets match w/ or w/o prefix
-const visibleHookKeys = computed(() => {
+const visibleHookColumns = computed(() => {
   if (!showHooks.value) return []
-  const term = (hookFilter.value ?? '').trim().toLowerCase().replace(/^0x/, '')
-  return term ? hookKeys.value.filter((h) => h.toLowerCase().includes(term)) : hookKeys.value
+  const term = (hookFilter.value ?? '').trim().toLowerCase()
+  return term
+    ? hookColumns.value.filter((h) => hookName(h).toLowerCase().includes(term))
+    : hookColumns.value
 })
 
 // Final headers
@@ -294,16 +297,16 @@ const headers = computed(() => [
     title: a,
     key: `article:${a}`,
     headerProps: {
-      class: i === arr.length - 1 && visibleHookKeys.value.length ? 'section-divider' : '',
+      class: i === arr.length - 1 && visibleHookColumns.value.length ? 'section-divider' : '',
     },
     cellProps: {
-      class: i === arr.length - 1 && visibleHookKeys.value.length ? 'section-divider' : '',
+      class: i === arr.length - 1 && visibleHookColumns.value.length ? 'section-divider' : '',
     },
   })),
 
-  ...visibleHookKeys.value.map((h) => ({
-    title: formatOffset(h),
-    key: `hook:${h}`,
+  ...visibleHookColumns.value.map((h) => ({
+    title: hookName(h),
+    key: `hook:${h.hookId}`,
   })),
 ])
 
@@ -323,7 +326,10 @@ const normalizedMovesets = computed(() =>
     })
 
     m.hooks.forEach((h) => {
-      row[`hook:${h.offset}`] = h.usage ?? 'Yes'
+      const usage = h.usage ?? 'Yes'
+      row[`hook:${h.hookId}`] = isSmashlineMethod(h.method)
+        ? `${usage} (${HOOK_METHOD_NAMES[h.method]})`
+        : usage
     })
 
     return row

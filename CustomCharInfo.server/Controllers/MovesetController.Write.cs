@@ -28,6 +28,10 @@ namespace CustomCharInfo.server.Controllers
             if (dionysusError != null)
                 return BadRequest(dionysusError);
 
+            var hookMethodError = await HookVtables.ValidateMethodsAsync(_context, dto.Hooks);
+            if (hookMethodError != null)
+                return BadRequest(hookMethodError);
+
             if (string.IsNullOrWhiteSpace(dto.SlottedId) || dto.SlottedId.Any(char.IsDigit))
                 return BadRequest("SlottedId is required and cannot contain digits.");
 
@@ -59,6 +63,7 @@ namespace CustomCharInfo.server.Controllers
                     Description = h.Description,
                     Edition = h.Edition,
                     SlotHookUnderDionysus = h.SlotHookUnderDionysus,
+                    Method = h.Method,
                     SortOrder = i
                 }).ToList() ?? new List<MovesetHook>(),
                 MovesetArticles = dto.Articles?.Select((a, i) => new MovesetArticle
@@ -267,6 +272,10 @@ namespace CustomCharInfo.server.Controllers
             if (dionysusError != null)
                 return BadRequest(dionysusError);
 
+            var hookMethodError = await HookVtables.ValidateMethodsAsync(_context, dto.Hooks);
+            if (hookMethodError != null)
+                return BadRequest(hookMethodError);
+
             List<MovesetConstant>? constants = null;
             if (dto.Constants != null)
             {
@@ -326,6 +335,7 @@ namespace CustomCharInfo.server.Controllers
                     Description = h.Description,
                     Edition = h.Edition,
                     SlotHookUnderDionysus = h.SlotHookUnderDionysus,
+                    Method = h.Method,
                     SortOrder = i
                 })
                 .ToList();

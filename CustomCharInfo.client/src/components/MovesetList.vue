@@ -138,8 +138,8 @@
           >
             <template #item="{ props: itemProps, item }">
               <v-list-item v-bind="itemProps">
-                <template v-if="item.raw.offset" #title>
-                  <span class="mono">{{ formatOffset(item.raw.offset) }}</span>
+                <template v-if="item.raw.name" #title>
+                  <span class="mono">{{ item.raw.name }}</span>
                   {{ item.raw.description }}
                 </template>
               </v-list-item>
@@ -209,7 +209,7 @@ import api from '@/services/api'
 import { isAdmin as isAdminUser } from '@/navigation'
 import { ItemType, BLOCKED_ACCEPTANCE_STATES, ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
 import { releaseDateSections, compareByName } from '@/services/releaseSections'
-import { formatOffset } from '@/services/offsets'
+import { hookName, compareHooks } from '@/services/hooks'
 import { hasDionysusRelease } from '@/services/dionysus'
 
 const props = defineProps({
@@ -307,11 +307,11 @@ const hookItems = computed(() => {
   const used = new Set(displayedMovesets.value.flatMap((m) => m.hookIds ?? []))
   const specific = hooks.value
     .filter((h) => used.has(h.hookId))
-    .sort((a, b) => parseInt(a.offset, 16) - parseInt(b.offset, 16))
+    .sort(compareHooks)
     .map((h) => ({
-      title: `${formatOffset(h.offset)} ${h.description}`,
+      title: `${hookName(h)} ${h.description}`,
       value: h.hookId,
-      offset: h.offset,
+      name: hookName(h),
       description: h.description,
     }))
   return [

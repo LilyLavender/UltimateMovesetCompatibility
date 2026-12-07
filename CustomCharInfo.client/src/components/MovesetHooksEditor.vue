@@ -21,7 +21,7 @@
           <v-autocomplete
             v-model="draft.hookId"
             :items="hookOptions"
-            :item-title="(item) => `${formatOffset(item.offset)} (${item.description})`"
+            :item-title="hookTitle"
             item-value="hookId"
             density="compact"
             hide-details
@@ -38,7 +38,15 @@
         <AppButton size="sm" icon="mdi-check" class="list-editor__commit" @click="commitDraft">
           {{ editingIndex !== null ? 'Update hook' : 'Add hook' }}
         </AppButton>
-        <div v-if="showEdition || showSlotHook" class="list-editor__edition">
+        <div v-if="showMethod || showEdition || showSlotHook" class="list-editor__edition">
+          <LabeledField v-if="showMethod" label="Hooked through">
+            <v-select
+              v-model="draft.method"
+              :items="methodOptions"
+              density="compact"
+              hide-details
+            />
+          </LabeledField>
           <LabeledField v-if="showEdition" label="Release">
             <v-select
               v-model="draft.edition"
@@ -62,13 +70,18 @@
     <ul v-if="hooks.length" class="list-editor__list">
       <li v-for="(entry, i) in hooks" :key="i" class="list-editor__row">
         <span class="list-editor__text">
-          <strong class="mono">{{ formatOffset(entry.offset) }}</strong>
+          <strong class="mono">{{ hookName(entry, entry.method) }}</strong>
           <span class="muted">{{ entry.hookDescription }}</span>
           <span v-if="entry.description" class="faint">{{ entry.description }}</span>
           <StatusTag
             v-if="isBothMode && entry.edition"
             variant="neutral"
             :label="EDITION_NAMES[entry.edition]"
+          />
+          <StatusTag
+            v-if="isSmashlineMethod(entry.method)"
+            variant="neutral"
+            :label="HOOK_METHOD_NAMES[entry.method]"
           />
           <StatusTag
             v-if="hasDionysus && entry.slotHookUnderDionysus"
@@ -114,17 +127,25 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { DionysusMode, Edition, EDITION_NAMES } from '@/globals'
+import { ref, computed, watch } from 'vue'
+import { DionysusMode, Edition, EDITION_NAMES, HookMethod, HOOK_METHOD_NAMES } from '@/globals'
 import { editionOptions, hasDionysusRelease, appliesToDionysus } from '@/services/dionysus'
 import { moveItem } from '@/services/listUtils'
-import { formatOffset } from '@/services/offsets'
+import {
+  hookName,
+  hookTitle,
+  hookMethods,
+  hookMethodOptions,
+  defaultHookMethod,
+  isSmashlineMethod,
+} from '@/services/hooks'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusTag from '@/components/StatusTag.vue'
 
-// Editable list of the hooks a moveset uses: { hookId, offset, hookDescription, description, edition, slotHookUnderDionysus }.
-// offset and hookDescription are copied from the chosen hook so the list can render without a lookup.
+// Editable list of the hooks a moveset uses: { hookId, offset, vtable, hookDescription, description, edition, slotHookUnderDionysus, method }.
+// offset, vtable, and hookDescription are copied from the chosen hook so the list can render without a lookup.
+// The method choice shows only for a hook with a vtable slot, since any other hook can only be patched at its offset.
 // The release choice shows only for a moveset with both releases, and the slot hook switch only for a row its Dionysus release uses.
 const props = defineProps({
   hookOptions: { type: Array, default: () => [] },
@@ -138,6 +159,7 @@ const emptyDraft = () => ({
   description: '',
   edition: Edition.Both,
   slotHookUnderDionysus: false,
+  method: HookMethod.OffsetPatch,
 })
 const draft = ref(emptyDraft())
 const showForm = ref(false)
@@ -148,6 +170,15 @@ const hasDionysus = computed(() => hasDionysusRelease(props.dionysusMode))
 const showEdition = isBothMode
 const draftEdition = computed(() => (isBothMode.value ? draft.value.edition : Edition.Both))
 const showSlotHook = computed(() => hasDionysus.value && appliesToDionysus(draftEdition.value))
+
+const draftHook = computed(() => props.hookOptions.find((h) => h.hookId === draft.value.hookId))
+const methodOptions = computed(() => hookMethodOptions(draftHook.value))
+const showMethod = computed(() => !!draftHook.value?.vtable)
+
+watch(draftHook, (hook) => {
+  if (hook && !hookMethods(hook).includes(draft.value.method))
+    draft.value.method = defaultHookMethod(hook)
+})
 
 // Closing the form also discards any in-progress edit.
 const toggleForm = () => {
@@ -166,10 +197,14 @@ const commitDraft = () => {
   const entry = {
     hookId: hook.hookId,
     offset: hook.offset,
+    vtable: hook.vtable ?? null,
     hookDescription: hook.description,
     description: draft.value.description,
     edition: draftEdition.value,
     slotHookUnderDionysus: showSlotHook.value && !!draft.value.slotHookUnderDionysus,
+    method: hookMethods(hook).includes(draft.value.method)
+      ? draft.value.method
+      : defaultHookMethod(hook),
   }
 
   if (editingIndex.value !== null) {
@@ -191,6 +226,7 @@ const editEntry = (i) => {
     description: entry.description,
     edition: entry.edition ?? Edition.Both,
     slotHookUnderDionysus: !!entry.slotHookUnderDionysus,
+    method: entry.method ?? HookMethod.OffsetPatch,
   }
   showForm.value = true
 }
@@ -239,6 +275,13 @@ const editEntry = (i) => {
 
 .list-editor__edition > :first-child {
   min-width: 220px;
+}
+
+.list-editor__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--tx-3);
+  font-size: 12px;
 }
 
 .list-editor__list {

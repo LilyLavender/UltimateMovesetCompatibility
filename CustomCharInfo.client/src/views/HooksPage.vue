@@ -8,7 +8,7 @@
       <LabeledField label="Search" class="hooks-toolbar__search">
         <v-text-field
           v-model="search"
-          placeholder="Offset or description"
+          placeholder="Offset, kind, slot, or description"
           density="compact"
           hide-details
           clearable
@@ -37,18 +37,25 @@
           hide-details
         />
       </LabeledField>
+      <v-checkbox
+        v-model="withoutVtableOnly"
+        label="No vtable slot"
+        density="compact"
+        hide-details
+        class="hooks-toolbar__check"
+      />
       <p class="hooks-toolbar__count">{{ filteredHooks.length }} hooks</p>
     </div>
 
     <SkeletonTable
       v-if="loading"
-      :headers="['Offset', 'State', 'Description', 'Hookable', 'Used by', '']"
-      :columns="[1.2, 1, 3, 1.2, 0.8, 0.4]"
+      :headers="['Offset', 'State', 'Vtable slot', 'Description', 'Hookable', 'Used by', '']"
+      :columns="[1.2, 1, 1.6, 3, 1.2, 0.8, 0.4]"
       :rows="8"
     />
 
     <template v-else>
-      <TableScroll v-if="hooks.length" min-width="820px" class="reveal">
+      <TableScroll v-if="hooks.length" min-width="980px" class="reveal">
         <v-data-table
           v-model:expanded="expanded"
           :headers="headers"
@@ -70,9 +77,15 @@
 
           <template #item.offset="{ item }">
             <span v-if="item.entry" class="mono">{{ formatOffset(item.entry.offset) }}</span>
-            <span v-else class="faint" :title="`No offset recorded for ${selectedVersionName}`">
-              none
+            <span v-else class="faint" :title="noOffsetTitle(item)">None</span>
+          </template>
+
+          <template #item.vtableText="{ item }">
+            <span v-if="item.vtable" class="vtable">
+              <span class="mono">{{ item.vtable.kind }}</span>
+              <span class="mono vtable__slot">{{ item.vtable.slotName }}</span>
             </span>
+            <span v-else class="faint">None</span>
           </template>
 
           <template #item.offsetStateId="{ item }">
@@ -95,7 +108,7 @@
             <button
               type="button"
               class="usedby"
-              :title="`Show the movesets using ${formatOffset(item.offset)}`"
+              :title="`Show the movesets using ${hookName(item)}`"
               @click="toggleExpanded(item.hookId)"
             >
               {{ item.usedByCount }}
@@ -119,7 +132,10 @@
                 <div class="expanded">
                   <div class="expanded__block">
                     <h3 class="expanded__title">Every version</h3>
-                    <table class="version-table">
+                    <p v-if="!item.offsets.length" class="faint">
+                      This hook has no offset. Smashline reaches it by vtable slot.
+                    </p>
+                    <table v-else class="version-table">
                       <tbody>
                         <tr v-for="entry in item.offsets" :key="entry.gameVersionId">
                           <td class="version-name">{{ entry.gameVersion }}</td>
@@ -176,6 +192,7 @@ import api from '@/services/api'
 import { HookableStatus } from '@/globals'
 import { isModder } from '@/navigation'
 import { formatOffset } from '@/services/offsets'
+import { hookName, vtableName } from '@/services/hooks'
 import PageShell from '@/components/PageShell.vue'
 import SubNav from '@/components/SubNav.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -195,6 +212,7 @@ const hookableStatusMap = ref({})
 const gameVersions = ref([])
 const selectedVersionId = ref(null)
 const hookableFilter = ref(null)
+const withoutVtableOnly = ref(false)
 const search = ref('')
 const expanded = ref([])
 const usedBy = ref({})
@@ -207,7 +225,8 @@ const hookableTone = {
 }
 
 // Offsets are hex strings of varying length, so the column sorts by value rather than text.
-const compareHex = (a, b) => parseInt(a || '0', 16) - parseInt(b || '0', 16)
+const hexValue = (offset) => (offset ? parseInt(offset, 16) : Number.MAX_SAFE_INTEGER)
+const compareHex = (a, b) => hexValue(a) - hexValue(b)
 
 const headers = [
   {
@@ -218,6 +237,7 @@ const headers = [
     cellProps: { class: 'offset-cell' },
   },
   { title: 'State', key: 'offsetStateId', width: '1%', sortable: false },
+  { title: 'Vtable slot', key: 'vtableText', width: '1%', cellProps: { class: 'offset-cell' } },
   { title: 'Description', key: 'description' },
   { title: 'Hookable', key: 'hookableStatusId', width: '14%' },
   { title: 'Used by', key: 'usedByCount', width: '1%', align: 'end' },
@@ -235,15 +255,22 @@ const selectedVersionName = computed(
 const visibleHooks = computed(() =>
   hooks.value.map((h) => {
     const entry = h.offsets?.find((o) => o.gameVersionId === selectedVersionId.value) ?? null
-    return { ...h, entry, offset: entry?.offset ?? '' }
+    return { ...h, entry, offset: entry?.offset ?? '', vtableText: vtableName(h.vtable) }
   })
 )
 
 const filteredHooks = computed(() =>
-  hookableFilter.value == null
-    ? visibleHooks.value
-    : visibleHooks.value.filter((h) => h.hookableStatusId === hookableFilter.value)
+  visibleHooks.value.filter(
+    (h) =>
+      (hookableFilter.value == null || h.hookableStatusId === hookableFilter.value) &&
+      (!withoutVtableOnly.value || !h.vtable)
+  )
 )
+
+const noOffsetTitle = (hook) =>
+  hook.offsets?.length
+    ? `No offset recorded for ${selectedVersionName.value}`
+    : 'Reached by vtable slot, so it has no offset'
 
 const replaceEntry = (hookId, updated) => {
   const hook = hooks.value.find((h) => h.hookId === hookId)
@@ -324,7 +351,7 @@ onMounted(async () => {
 <style scoped>
 .hooks-toolbar {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr auto auto;
   gap: 12px 16px;
   align-items: end;
   margin-bottom: 16px;
@@ -335,6 +362,19 @@ onMounted(async () => {
   color: var(--tx-2);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.hooks-toolbar__check {
+  margin-bottom: 2px;
+}
+
+.vtable {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.vtable__slot {
+  color: var(--tx-2);
 }
 
 .offset-header {

@@ -17,6 +17,8 @@ namespace CustomCharInfo.server.Models
         public int Edition { get; set; }
         public bool SlotHookUnderDionysus { get; set; }
 
+        public int Method { get; set; }
+
         public int SortOrder { get; set; }
     }
 }

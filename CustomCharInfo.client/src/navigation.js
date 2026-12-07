@@ -265,6 +265,12 @@ export const adminTiles = [
         description: 'Add a game version and shift hook offsets.',
       },
       {
+        label: 'Vtable slots',
+        to: { name: 'VtableSlots' },
+        icon: 'mdi-table-row',
+        description: 'Rename the Smashline vtable slots hooks use.',
+      },
+      {
         label: 'Funding',
         to: { name: 'FundingAdmin' },
         icon: 'mdi-cash-multiple',
