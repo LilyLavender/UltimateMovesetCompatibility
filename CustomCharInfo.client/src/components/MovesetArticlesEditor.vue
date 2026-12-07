@@ -52,12 +52,14 @@
           {{ editingIndex !== null ? 'Update article' : 'Add article' }}
         </AppButton>
         <div v-if="isBothMode" class="list-editor__edition">
-          <LabeledField label="Release">
+          <LabeledField label="Release" :hint="draftIsOwnArticle ? OWN_ARTICLE_HINT : ''">
             <v-select
-              v-model="draft.edition"
+              :model-value="draftEdition"
               :items="editionOptions"
+              :disabled="draftIsOwnArticle"
               density="compact"
               hide-details
+              @update:model-value="draft.edition = $event"
             />
           </LabeledField>
         </div>
@@ -77,9 +79,9 @@
             :label="EDITION_NAMES[entry.edition]"
           />
           <StatusTag
-            v-if="isSameCharacter(entry.articleId)"
+            v-if="entryIssue(entry)"
             variant="err"
-            label="Same character as this moveset"
+            :label="OWN_ARTICLE_ISSUE_LABELS[entryIssue(entry)]"
           />
         </span>
         <span class="list-editor__actions">
@@ -123,7 +125,12 @@
 import { computed, ref } from 'vue'
 import { moveItem } from '@/services/listUtils'
 import { DionysusMode, Edition, EDITION_NAMES } from '@/globals'
-import { editionOptions } from '@/services/dionysus'
+import {
+  editionOptions,
+  hasDionysusRelease,
+  ownArticleIssue,
+  OwnArticleIssue,
+} from '@/services/dionysus'
 import LabeledField from '@/components/LabeledField.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -131,7 +138,8 @@ import StatusTag from '@/components/StatusTag.vue'
 // Editable list of a moveset's cloned articles: { articleId, moddedName, description, edition }.
 // The release choice shows only for a moveset with both releases.
 // The list is edited in place through v-model; the parent submits it as-is.
-// Articles of the moveset's own character cannot be picked, and existing ones are flagged.
+// Articles of the moveset's own character can be picked only when it has a Dionysus release.
+// With both releases such a row is locked to Dionysus only; rows that break either rule are flagged.
 const props = defineProps({
   articleOptions: { type: Array, default: () => [] },
   vanillaCharInternalName: { type: String, default: '' },
@@ -156,9 +164,28 @@ const isSameCharacter = (id) =>
   props.articleOptions.find((a) => a.articleId === id)?.vanillaCharInternalName ===
     props.vanillaCharInternalName
 
+const OWN_ARTICLE_HINT = "Only Dionysus can clone a fighter's own articles."
+const OWN_ARTICLE_ISSUE_LABELS = {
+  [OwnArticleIssue.NotAllowed]: 'Same character as this moveset',
+  [OwnArticleIssue.NeedsDionysusOnly]: 'Own article, must be Dionysus only',
+}
+
+const entryIssue = (entry) =>
+  isSameCharacter(entry.articleId) ? ownArticleIssue(props.dionysusMode, entry.edition) : null
+
 const pickerOptions = computed(() =>
-  props.articleOptions.filter((a) => a.vanillaCharInternalName !== props.vanillaCharInternalName)
+  hasDionysusRelease(props.dionysusMode)
+    ? props.articleOptions
+    : props.articleOptions.filter(
+        (a) => a.vanillaCharInternalName !== props.vanillaCharInternalName
+      )
 )
+
+const draftIsOwnArticle = computed(() => isSameCharacter(draft.value.articleId))
+const draftEdition = computed(() => {
+  if (!isBothMode.value) return Edition.Both
+  return draftIsOwnArticle.value ? Edition.DionysusOnly : draft.value.edition
+})
 
 const articleName = (id) => {
   const article = props.articleOptions.find((a) => a.articleId === id)
@@ -176,7 +203,7 @@ const toggleForm = () => {
 
 const commitDraft = () => {
   if (!draft.value.articleId) return
-  const entry = { ...draft.value, edition: isBothMode.value ? draft.value.edition : Edition.Both }
+  const entry = { ...draft.value, edition: draftEdition.value }
   if (editingIndex.value !== null) {
     articles.value[editingIndex.value] = entry
     editingIndex.value = null
@@ -187,14 +214,14 @@ const commitDraft = () => {
   showForm.value = false
 }
 
-// A flagged entry opens with its article cleared so a valid one is picked in its place.
+// An entry whose article is not allowed opens with it cleared so a valid one is picked in its place.
 const editEntry = (i) => {
   editingIndex.value = i
   const entry = articles.value[i]
   draft.value = {
     ...entry,
     edition: entry.edition ?? Edition.Both,
-    articleId: isSameCharacter(entry.articleId) ? null : entry.articleId,
+    articleId: entryIssue(entry) === OwnArticleIssue.NotAllowed ? null : entry.articleId,
   }
   showForm.value = true
 }

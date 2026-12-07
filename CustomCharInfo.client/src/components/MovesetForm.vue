@@ -421,6 +421,8 @@ import {
   MAX_DIONYSUS_SLOT_COUNT,
   hasDionysusRelease,
   hasNonDionysusRelease,
+  ownArticleIssue,
+  OwnArticleIssue,
 } from '@/services/dionysus'
 import { dateOnlyStringToLocalDate, localDateToDateOnlyString } from '@/services/dateOnly'
 import { useNotify } from '@/composables/useNotify'
@@ -826,14 +828,32 @@ const submit = async () => {
     return
   }
 
-  const sameCharacterArticles = form.value.articles
-    .map((entry) => articles.value.find((a) => a.articleId === entry.articleId))
-    .filter((a) => a?.vanillaCharInternalName === form.value.vanillaCharInternalName)
-  if (sameCharacterArticles.length) {
-    const names = sameCharacterArticles
-      .map((a) => `${a.vanillaCharInternalName}_${a.articleName}`)
+  // Only a Dionysus release can clone a moveset's own character's articles
+  const ownArticleNames = (issue) =>
+    form.value.articles
+      .map((entry) => ({
+        entry,
+        article: articles.value.find((a) => a.articleId === entry.articleId),
+      }))
+      .filter(
+        ({ entry, article }) =>
+          article?.vanillaCharInternalName === form.value.vanillaCharInternalName &&
+          ownArticleIssue(form.value.dionysusMode, entry.edition) === issue
+      )
+      .map(({ article }) => `${article.vanillaCharInternalName}_${article.articleName}`)
       .join(', ')
-    notify.warning(`Remove cloned articles of this moveset's own character: ${names}.`)
+  const notAllowed = ownArticleNames(OwnArticleIssue.NotAllowed)
+  if (notAllowed) {
+    notify.warning(
+      `Only a Dionysus release can clone this moveset's own character's articles. Remove: ${notAllowed}.`
+    )
+    return
+  }
+  const needsDionysusOnly = ownArticleNames(OwnArticleIssue.NeedsDionysusOnly)
+  if (needsDionysusOnly) {
+    notify.warning(
+      `Cloned articles of this moveset's own character must be Dionysus only: ${needsDionysusOnly}.`
+    )
     return
   }
 

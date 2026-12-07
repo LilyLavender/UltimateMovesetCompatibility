@@ -11,6 +11,8 @@ import {
   appliesToDionysus,
   PredictEdition,
   rowsOfEdition,
+  ownArticleIssue,
+  OwnArticleIssue,
 } from '@/services/dionysus'
 
 describe('dionysus service', () => {
@@ -57,6 +59,19 @@ describe('dionysus service', () => {
     expect(appliesToDionysus(Edition.Both)).toBe(true)
     expect(appliesToDionysus(Edition.DionysusOnly)).toBe(true)
     expect(appliesToDionysus(Edition.NonDionysusOnly)).toBe(false)
+  })
+
+  it('lets only a Dionysus release clone the moveset own articles', () => {
+    expect(ownArticleIssue(DionysusMode.NonDionysusOnly, Edition.Both)).toBe(
+      OwnArticleIssue.NotAllowed
+    )
+    expect(ownArticleIssue(undefined, Edition.DionysusOnly)).toBe(OwnArticleIssue.NotAllowed)
+    expect(ownArticleIssue(DionysusMode.DionysusOnly, Edition.Both)).toBeNull()
+    expect(ownArticleIssue(DionysusMode.Both, Edition.DionysusOnly)).toBeNull()
+    expect(ownArticleIssue(DionysusMode.Both, Edition.Both)).toBe(OwnArticleIssue.NeedsDionysusOnly)
+    expect(ownArticleIssue(DionysusMode.Both, Edition.NonDionysusOnly)).toBe(
+      OwnArticleIssue.NeedsDionysusOnly
+    )
   })
 
   it('keeps the rows a release has', () => {
