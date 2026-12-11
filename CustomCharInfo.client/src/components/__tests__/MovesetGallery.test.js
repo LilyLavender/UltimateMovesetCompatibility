@@ -35,7 +35,7 @@ describe('MovesetGallery', () => {
 
     expect(wrapper.findAll('.gallery__item')).toHaveLength(6)
     const more = wrapper.find('.gallery__more')
-    expect(more.text()).toContain('Show all 8')
+    expect(more.text()).toBe('Show more')
 
     await more.trigger('click')
 

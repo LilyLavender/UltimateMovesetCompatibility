@@ -31,7 +31,7 @@
       class="gallery__more"
       @click="showAll = true"
     >
-      Show all {{ visible.length }}
+      Show more
     </AppButton>
 
     <!-- Viewer -->

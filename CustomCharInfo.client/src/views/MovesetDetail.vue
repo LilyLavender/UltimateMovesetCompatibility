@@ -260,14 +260,12 @@
       <div
         v-if="moveset.movesetArticles.length || moveset.movesetHooks.length || constants.length"
         class="tables"
-        :class="{ 'tables--stacked': stackTables }"
       >
         <section
           v-if="moveset.movesetArticles.length"
           class="panel panel--table"
-          :class="{
-            'panel--table-right': stackTables || !(moveset.movesetHooks.length || constants.length),
-          }"
+          :class="rightPanelCount ? 'panel--table-left' : 'panel--table-right'"
+          :style="rightPanelCount ? { '--row-span': rightPanelCount } : null"
         >
           <h3 class="panel__title panel__title--inset">
             Articles
@@ -483,6 +481,12 @@ const stackTables = computed(() => {
   const m = moveset.value
   if (!m) return false
   return m.movesetArticles.length + m.movesetHooks.length + constants.value.length < 10
+})
+
+const rightPanelCount = computed(() => {
+  const m = moveset.value
+  if (!m || stackTables.value) return 0
+  return (m.movesetHooks.length ? 1 : 0) + (constants.value.length ? 1 : 0)
 })
 
 const dionysusSlotsText = computed(() => {
@@ -854,7 +858,7 @@ onMounted(async () => {
   z-index: 3;
   display: grid;
   grid-template-columns: 7fr 9fr;
-  gap: 0 24px;
+  gap: 16px 24px;
   align-items: start;
   margin-top: 16px;
 }
@@ -863,8 +867,10 @@ onMounted(async () => {
   grid-column: 2;
 }
 
-.tables--stacked {
-  row-gap: 16px;
+.panel--table-left {
+  grid-column: 1;
+  grid-row: 1 / span var(--row-span, 1);
+  align-self: end;
 }
 
 .gallery-panel {
@@ -1292,6 +1298,10 @@ a.dependency:hover {
 
   .panel--table-right {
     grid-column: 1;
+  }
+
+  .panel--table-left {
+    grid-row: auto;
   }
 }
 
