@@ -4,7 +4,8 @@ using CustomCharInfo.server.Models.DTOs;
 
 namespace CustomCharInfo.server.Helpers
 {
-    // The full detail shape for one moveset, kept as an expression so EF translates it into a single query.
+    // The full detail shape for one moveset, kept as an expression so EF translates it into SQL.
+    // GetMoveset runs it as a split query, since the child lists multiply each other in a single one.
     public static class MovesetDetailProjection
     {
         public static readonly Expression<Func<Moveset, MovesetDetailDto>> FromMoveset =

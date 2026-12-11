@@ -11,6 +11,15 @@ namespace CustomCharInfo.server.Controllers
 {
     public partial class MovesetController
     {
+        private static string? DuplicateRowError(CreateMovesetDto dto)
+        {
+            if (dto.Hooks != null && dto.Hooks.Select(h => h.HookId).Distinct().Count() != dto.Hooks.Count)
+                return "A hook is listed more than once.";
+            if (dto.Articles != null && dto.Articles.Select(a => a.ArticleId).Distinct().Count() != dto.Articles.Count)
+                return "An article is listed more than once.";
+            return null;
+        }
+
         [Authorize]
         [HttpPost]
         public async Task<ActionResult<Moveset>> PostMoveset(CreateMovesetDto dto)
@@ -27,6 +36,10 @@ namespace CustomCharInfo.server.Controllers
             var dionysusError = MovesetDionysus.Normalize(dto);
             if (dionysusError != null)
                 return BadRequest(dionysusError);
+
+            var duplicateError = DuplicateRowError(dto);
+            if (duplicateError != null)
+                return BadRequest(duplicateError);
 
             var hookMethodError = await HookVtables.ValidateMethodsAsync(_context, dto.Hooks);
             if (hookMethodError != null)
@@ -271,6 +284,10 @@ namespace CustomCharInfo.server.Controllers
             var dionysusError = MovesetDionysus.Normalize(dto);
             if (dionysusError != null)
                 return BadRequest(dionysusError);
+
+            var duplicateError = DuplicateRowError(dto);
+            if (duplicateError != null)
+                return BadRequest(duplicateError);
 
             var hookMethodError = await HookVtables.ValidateMethodsAsync(_context, dto.Hooks);
             if (hookMethodError != null)

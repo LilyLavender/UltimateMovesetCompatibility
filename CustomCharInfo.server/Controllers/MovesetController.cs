@@ -373,6 +373,7 @@ namespace CustomCharInfo.server.Controllers
                                ? m.MovesetId == movesetId
                                : m.SlottedId.ToLower() == loweredSlottedId
                         )
+                .AsSplitQuery()
                 .Select(MovesetDetailProjection.FromMoveset)
                 .FirstOrDefaultAsync();
 

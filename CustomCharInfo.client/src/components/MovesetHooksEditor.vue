@@ -17,7 +17,7 @@
     <!-- Add / edit -->
     <v-expand-transition>
       <div v-if="showForm" class="list-editor__form">
-        <LabeledField label="Hook" required class="list-editor__wide">
+        <LabeledField label="Hook" required :error="draftError" class="list-editor__wide">
           <v-autocomplete
             v-model="draft.hookId"
             :items="hookOptions"
@@ -25,6 +25,7 @@
             item-value="hookId"
             density="compact"
             hide-details
+            @update:model-value="clearError"
           />
         </LabeledField>
         <LabeledField label="What it is used for" class="list-editor__wide">
@@ -162,8 +163,13 @@ const emptyDraft = () => ({
   method: HookMethod.OffsetPatch,
 })
 const draft = ref(emptyDraft())
+const draftError = ref('')
 const showForm = ref(false)
 const editingIndex = ref(null)
+
+const clearError = () => {
+  draftError.value = ''
+}
 
 const isBothMode = computed(() => props.dionysusMode === DionysusMode.Both)
 const hasDionysus = computed(() => hasDionysusRelease(props.dionysusMode))
@@ -186,6 +192,7 @@ const toggleForm = () => {
   if (!showForm.value) {
     editingIndex.value = null
     draft.value = emptyDraft()
+    draftError.value = ''
   }
 }
 
@@ -193,6 +200,12 @@ const commitDraft = () => {
   if (!draft.value.hookId) return
   const hook = props.hookOptions.find((h) => h.hookId === draft.value.hookId)
   if (!hook) return
+
+  const duplicate = hooks.value.findIndex((h) => h.hookId === hook.hookId)
+  if (duplicate !== -1 && duplicate !== editingIndex.value) {
+    draftError.value = 'Hook is already added!'
+    return
+  }
 
   const entry = {
     hookId: hook.hookId,
@@ -228,6 +241,7 @@ const editEntry = (i) => {
     slotHookUnderDionysus: !!entry.slotHookUnderDionysus,
     method: entry.method ?? HookMethod.OffsetPatch,
   }
+  draftError.value = ''
   showForm.value = true
 }
 </script>
