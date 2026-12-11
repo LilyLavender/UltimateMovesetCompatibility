@@ -187,14 +187,16 @@ namespace CustomCharInfo.server.Models
         public const int Flag = 1;
         public const int Int = 2;
         public const int Float = 3;
+        public const int Status = 4;
 
-        public static readonly int[] All = { Flag, Int, Float };
+        public static readonly int[] All = { Flag, Int, Float, Status };
 
         public static string Name(int kind) => kind switch
         {
             Flag => "Flag",
             Int => "Int",
             Float => "Float",
+            Status => "Status",
             _ => kind.ToString(),
         };
     }

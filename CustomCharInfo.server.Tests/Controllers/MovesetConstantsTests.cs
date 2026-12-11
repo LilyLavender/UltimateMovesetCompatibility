@@ -97,11 +97,21 @@ namespace CustomCharInfo.server.Tests.Controllers
         }
 
         [Fact]
-        public async Task Create_SameValueTwice_ReturnsBadRequest()
+        public async Task Create_SameKindAndValueTwice_ReturnsBadRequest()
         {
-            var result = await CreateController().PostMoveset(Dto("waluigi", Constant("1F"), Constant("0x1f", ConstantKinds.Int)));
+            var result = await CreateController().PostMoveset(Dto("waluigi", Constant("1F", ConstantKinds.Status), Constant("0x1f", ConstantKinds.Status)));
 
             Assert.IsType<BadRequestObjectResult>(result.Result);
+        }
+
+        [Fact]
+        public async Task Create_SameValueUnderTwoKinds_StoresBoth()
+        {
+            var id = await CreateAsync(Dto("waluigi", Constant("400", ConstantKinds.Float), Constant("0x400", ConstantKinds.Status)));
+
+            var stored = Stored(id);
+            Assert.Equal(new[] { "400", "400" }, stored.Select(c => c.Value));
+            Assert.Equal(new[] { ConstantKinds.Float, ConstantKinds.Status }, stored.Select(c => c.Kind));
         }
 
         [Fact]

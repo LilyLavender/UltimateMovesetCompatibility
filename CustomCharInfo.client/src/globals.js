@@ -211,12 +211,14 @@ export const ConstantKind = Object.freeze({
   Flag: 1,
   Int: 2,
   Float: 3,
+  Status: 4,
 })
 
 export const CONSTANT_KIND_NAMES = Object.freeze({
   [ConstantKind.Flag]: 'Flag',
   [ConstantKind.Int]: 'Int',
   [ConstantKind.Float]: 'Float',
+  [ConstantKind.Status]: 'Status',
 })
 
 export const CONTRIBUTION_ROLE_NAMES = Object.freeze({

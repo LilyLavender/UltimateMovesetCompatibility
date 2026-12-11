@@ -3,8 +3,8 @@
     <div class="prose">
       <h2>What counts as a global constant?</h2>
       <p>
-        A const should only be listed in a moveset's global consts if it pertains to a flag, int, or
-        float that can be applied to ANY character.
+        A const should only be listed in a moveset's global consts if it pertains to a flag, int,
+        float, or status that can be applied to ANY character.
       </p>
       <p>
         Constants that are only used by the moveset's fighter do not need to be listed. This is the
@@ -38,6 +38,10 @@
         <div class="vanilla-ranges__row">
           <dt>Floats</dt>
           <dd>0x0 - 0x6E</dd>
+        </div>
+        <div class="vanilla-ranges__row">
+          <dt>Statuses</dt>
+          <dd>0x0 - 0x37D</dd>
         </div>
       </dl>
 

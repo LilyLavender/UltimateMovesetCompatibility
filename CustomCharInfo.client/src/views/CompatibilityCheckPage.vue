@@ -157,9 +157,9 @@
                     <span v-else-if="pair.articleCount" class="group-pair__hooks">
                       {{ pair.articleCount }} shared article{{ pair.articleCount === 1 ? '' : 's' }}
                     </span>
-                    <span v-else-if="pair.constantValues.length" class="group-pair__hooks">
-                      shared constant{{ pair.constantValues.length === 1 ? '' : 's' }}:
-                      {{ pair.constantValues.map(formatOffset).join(', ') }}
+                    <span v-else-if="pair.constantLabels.length" class="group-pair__hooks">
+                      shared constant{{ pair.constantLabels.length === 1 ? '' : 's' }}:
+                      {{ pair.constantLabels.join(', ') }}
                     </span>
                     <span v-else-if="pair.slotConflict" class="group-pair__hooks">
                       {{ SLOT_CONFLICT_SHORT[pair.slotConflict] }}
@@ -371,16 +371,16 @@
                 <ul class="compare-list">
                   <li
                     v-for="c in result.a.constants"
-                    :key="c.value"
-                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                    :key="constantKey(c)"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(constantKey(c)) }"
                   >
                     <v-icon
-                      v-if="result.conflictingConstants.has(c.value)"
+                      v-if="result.conflictingConstants.has(constantKey(c))"
                       size="x-small"
                       class="conflict-icon"
                       >mdi-alert</v-icon
                     >
-                    {{ formatOffset(c.value) }}
+                    {{ constantLabel(c) }}
                   </li>
                   <li v-if="!result.a.constants.length" class="compare-none">none</li>
                 </ul>
@@ -457,16 +457,16 @@
                 <ul class="compare-list">
                   <li
                     v-for="c in result.b.constants"
-                    :key="c.value"
-                    :class="{ 'compare-conflict': result.conflictingConstants.has(c.value) }"
+                    :key="constantKey(c)"
+                    :class="{ 'compare-conflict': result.conflictingConstants.has(constantKey(c)) }"
                   >
                     <v-icon
-                      v-if="result.conflictingConstants.has(c.value)"
+                      v-if="result.conflictingConstants.has(constantKey(c))"
                       size="x-small"
                       class="conflict-icon"
                       >mdi-alert</v-icon
                     >
-                    {{ formatOffset(c.value) }}
+                    {{ constantLabel(c) }}
                   </li>
                   <li v-if="!result.b.constants.length" class="compare-none">none</li>
                 </ul>
@@ -518,6 +518,7 @@ import {
   HARD_STATES,
   HookableStatus,
   DionysusMode,
+  CONSTANT_KIND_NAMES,
 } from '@/globals'
 import { PredictEdition, rowsOfEdition } from '@/services/dionysus'
 import { formatOffset } from '@/services/offsets'
@@ -541,6 +542,9 @@ const SLOT_CONFLICT_SHORT = {
   [SlotConflict.Reslot]: 'same slots, one must be moved',
 }
 const dialogProps = useDialogProps()
+
+const constantKey = (c) => `${c.kind}:${c.value}`
+const constantLabel = (c) => `${formatOffset(c.value)} (${CONSTANT_KIND_NAMES[c.kind]})`
 
 const apiUrl = import.meta.env.VITE_API_URL
 
@@ -700,7 +704,7 @@ const buildPredictedPairs = async () => {
     hookNames: p.conflictingHooks.map(conflictName),
     articleCount: p.conflictingArticleIds.length,
     slotConflict: p.slotConflict,
-    constantValues: (p.conflictingConstants ?? []).map((c) => c.value),
+    constantLabels: (p.conflictingConstants ?? []).map(constantLabel),
     globalOpff: p.globalOpff,
   }))
   pairs.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity])
@@ -829,14 +833,14 @@ const runCheck = async () => {
 
     const conflictingHookIds = new Set(pair.conflictingHookIds)
     const conflictingArticleIds = new Set(pair.conflictingArticleIds)
-    const conflictingConstants = new Set((pair.conflictingConstants ?? []).map((c) => c.value))
+    const conflictingConstants = new Set((pair.conflictingConstants ?? []).map(constantKey))
 
     const issues = []
 
-    for (const value of conflictingConstants) {
+    for (const constant of pair.conflictingConstants ?? []) {
       issues.push({
         severity: 'warning',
-        message: `Both movesets use global constant ${formatOffset(value)}. This could lead to unexpected functionality.`,
+        message: `Both movesets use global constant ${constantLabel(constant)}. This could lead to unexpected functionality.`,
       })
     }
 

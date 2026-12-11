@@ -35,6 +35,7 @@
             item-value="value"
             density="compact"
             hide-details
+            @update:model-value="clearError"
           />
         </LabeledField>
         <LabeledField label="What it is used for" class="list-editor__wide">
@@ -51,15 +52,16 @@
         </AppButton>
         <p v-if="takenBy.length" class="list-editor__taken">
           <v-icon size="16">mdi-alert</v-icon>
-          {{ formatOffset(normalizedDraft) }} is already used by {{ takenBy.join(', ') }}.
-          Movesets that share a constant are only compatible with caveats.
+          {{ formatOffset(normalizedDraft) }} is already used as a
+          {{ CONSTANT_KIND_NAMES[draft.kind].toLowerCase() }} by {{ takenBy.join(', ') }}. Movesets
+          that share a constant are only compatible with caveats.
         </p>
       </div>
     </v-expand-transition>
 
     <!-- List -->
     <ul v-if="constants.length" class="list-editor__list">
-      <li v-for="(entry, i) in constants" :key="entry.value" class="list-editor__row">
+      <li v-for="(entry, i) in constants" :key="i" class="list-editor__row">
         <span class="list-editor__text">
           <strong class="mono">{{ formatOffset(entry.value) }}</strong>
           <span class="muted">{{ CONSTANT_KIND_NAMES[entry.kind] }}</span>
@@ -131,11 +133,16 @@ const editingIndex = ref(null)
 
 const normalizedDraft = computed(() => normalizeOffset(draft.value.value))
 
-// Other movesets that use the typed const value
+// Other movesets that use the same value & kind
 const takenBy = computed(() => {
   if (!normalizedDraft.value) return []
   const names = props.usedConstants
-    .filter((c) => c.value === normalizedDraft.value && c.movesetId !== Number(props.movesetId))
+    .filter(
+      (c) =>
+        c.value === normalizedDraft.value &&
+        c.kind === draft.value.kind &&
+        c.movesetId !== Number(props.movesetId)
+    )
     .map((c) => c.moddedCharName)
   return [...new Set(names)]
 })
@@ -160,7 +167,9 @@ const commitDraft = () => {
     draftError.value = 'Enter a hex value of up to 8 digits.'
     return
   }
-  const duplicate = constants.value.findIndex((c) => c.value === value)
+  const duplicate = constants.value.findIndex(
+    (c) => c.value === value && c.kind === draft.value.kind
+  )
   if (duplicate !== -1 && duplicate !== editingIndex.value) {
     draftError.value = 'This moveset already lists that value.'
     return

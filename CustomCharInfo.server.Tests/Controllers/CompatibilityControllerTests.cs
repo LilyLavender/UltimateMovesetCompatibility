@@ -182,15 +182,31 @@ namespace CustomCharInfo.server.Tests.Controllers
         {
             AddMoveset(1, "aone");
             AddMoveset(2, "btwo", "luigi");
-            AddConstant(1, "1F", ConstantKinds.Int);
+            AddConstant(1, "1F", ConstantKinds.Status);
             AddConstant(1, "20");
-            AddConstant(2, "1F");
+            AddConstant(2, "1F", ConstantKinds.Status);
 
             var pair = await PredictPair();
 
             Assert.Equal("warning", Read<string>(pair, "Severity"));
             var constants = ((System.Collections.IEnumerable)Read<object>(pair, "ConflictingConstants")).Cast<object>().ToList();
-            Assert.Equal("1F", Read<string>(Assert.Single(constants), "Value"));
+            var shared = Assert.Single(constants);
+            Assert.Equal("1F", Read<string>(shared, "Value"));
+            Assert.Equal(ConstantKinds.Status, Read<int>(shared, "Kind"));
+        }
+
+        [Fact]
+        public async Task Predict_SameValueUnderTwoKinds_IsNotShared()
+        {
+            AddMoveset(1, "aone");
+            AddMoveset(2, "btwo", "luigi");
+            AddConstant(1, "400", ConstantKinds.Float);
+            AddConstant(2, "400", ConstantKinds.Status);
+
+            var pair = await PredictPair();
+
+            Assert.Equal("compatible", Read<string>(pair, "Severity"));
+            Assert.Empty((System.Collections.IEnumerable)Read<object>(pair, "ConflictingConstants"));
         }
 
         [Theory]

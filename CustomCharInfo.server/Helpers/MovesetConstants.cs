@@ -25,9 +25,9 @@ namespace CustomCharInfo.server.Helpers
                     error = $"Constant 0x{value} has an unknown kind.";
                     return null;
                 }
-                if (result.Any(c => c.Value == value))
+                if (result.Any(c => c.Kind == dto.Kind && c.Value == value))
                 {
-                    error = $"Constant 0x{value} is listed more than once.";
+                    error = $"Constant 0x{value} ({ConstantKinds.Name(dto.Kind)}) is listed more than once.";
                     return null;
                 }
                 var description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();

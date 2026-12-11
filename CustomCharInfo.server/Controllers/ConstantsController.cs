@@ -57,6 +57,7 @@ namespace CustomCharInfo.server.Controllers
 
             return Ok(rows
                 .OrderBy(r => OffsetFormat.ToLong(r.Value))
+                .ThenBy(r => r.Kind)
                 .ThenBy(r => r.ModdedCharName)
                 .ToList());
         }

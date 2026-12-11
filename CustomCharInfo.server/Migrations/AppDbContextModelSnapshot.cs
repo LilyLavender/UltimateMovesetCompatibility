@@ -973,7 +973,7 @@ namespace CustomCharInfo.server.Migrations
 
                     b.HasKey("MovesetConstantId");
 
-                    b.HasIndex("MovesetId", "Value")
+                    b.HasIndex("MovesetId", "Kind", "Value")
                         .IsUnique();
 
                     b.ToTable("MovesetConstants");

@@ -103,7 +103,7 @@ namespace CustomCharInfo.server.Data
                 .HasKey(mh => new { mh.MovesetId, mh.HookId });
 
             modelBuilder.Entity<MovesetConstant>()
-                .HasIndex(mc => new { mc.MovesetId, mc.Value })
+                .HasIndex(mc => new { mc.MovesetId, mc.Kind, mc.Value })
                 .IsUnique();
 
             modelBuilder.Entity<KofiPayment>()

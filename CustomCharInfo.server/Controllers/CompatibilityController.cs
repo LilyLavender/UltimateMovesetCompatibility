@@ -334,9 +334,11 @@ namespace CustomCharInfo.server.Controllers
                     }
 
                     // Two movesets on the same global constant can change each other's values or run code at the wrong time
+                    // The same number under two kinds is two different constants
                     var conflictingConstants = a.Constants
-                        .Where(c => b.Constants.Any(x => x.Value == c.Value))
+                        .Where(c => b.Constants.Any(x => x.Kind == c.Kind && x.Value == c.Value))
                         .OrderBy(c => OffsetFormat.ToLong(c.Value))
+                        .ThenBy(c => c.Kind)
                         .Select(c => new { c.Value, c.Kind })
                         .ToList();
                     if (conflictingConstants.Count > 0)

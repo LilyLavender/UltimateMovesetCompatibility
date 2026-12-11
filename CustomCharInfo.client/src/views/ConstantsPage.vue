@@ -56,29 +56,22 @@
         :items="filteredRows"
         :headers="headers"
         :items-per-page="25"
-        item-value="value"
+        item-value="key"
         show-expand
         class="constants-table"
       >
         <template #item.value="{ value }">
           <span class="mono">{{ formatOffset(value) }}</span>
         </template>
-        <template #item.kinds="{ value }">
-          <span class="kind-tags">
-            <StatusTag
-              v-for="kind in value"
-              :key="kind"
-              variant="neutral"
-              :label="CONSTANT_KIND_NAMES[kind]"
-            />
-          </span>
+        <template #item.kind="{ value }">
+          <StatusTag variant="neutral" :label="CONSTANT_KIND_NAMES[value]" />
         </template>
         <template #item.usedByCount="{ item }">
           <button
             type="button"
             class="usedby"
             :title="`Show the movesets using ${formatOffset(item.value)}`"
-            @click="toggleExpanded(item.value)"
+            @click="toggleExpanded(item.key)"
           >
             {{ item.usedByCount }}
           </button>
@@ -96,7 +89,6 @@
                     {{ use.moddedCharName }}
                   </router-link>
                   <span class="mono faint">{{ use.slottedId }}</span>
-                  <span class="muted">{{ CONSTANT_KIND_NAMES[use.kind] }}</span>
                   <span v-if="use.description">{{ use.description }}</span>
                   <em v-else class="faint">(unknown usage)</em>
                 </li>
@@ -141,21 +133,23 @@ const byHex = (a, b) => parseInt(a, 16) - parseInt(b, 16)
 
 const headers = [
   { title: 'Value', key: 'value', sort: byHex },
-  { title: 'Kind', key: 'kinds', sortable: false },
+  { title: 'Kind', key: 'kind', sortable: false },
   { title: 'Used by', key: 'usedByCount', width: '1%', align: 'end' },
 ]
 
-const groupByValue = (uses) => {
+const groupByConstant = (uses) => {
   const groups = new Map()
   for (const use of uses) {
-    if (!groups.has(use.value)) groups.set(use.value, [])
-    groups.get(use.value).push(use)
+    const key = `${use.kind}:${use.value}`
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(use)
   }
-  return [...groups].map(([value, list]) => ({
-    value,
+  return [...groups].map(([key, list]) => ({
+    key,
+    value: list[0].value,
+    kind: list[0].kind,
     uses: list,
     usedByCount: list.length,
-    kinds: [...new Set(list.map((u) => u.kind))].sort(),
   }))
 }
 
@@ -164,7 +158,7 @@ const filteredRows = computed(() => {
   // normalize so "0x1F" and "1f" find the same value
   const asHex = normalizeOffset(term)
   return rows.value.filter((r) => {
-    if (kindFilter.value && !r.kinds.includes(kindFilter.value)) return false
+    if (kindFilter.value && r.kind !== kindFilter.value) return false
     if (!term) return true
     if (asHex && r.value.includes(asHex)) return true
     return r.uses.some((u) =>
@@ -173,16 +167,16 @@ const filteredRows = computed(() => {
   })
 })
 
-const toggleExpanded = (value) => {
-  expanded.value = expanded.value.includes(value)
-    ? expanded.value.filter((v) => v !== value)
-    : [...expanded.value, value]
+const toggleExpanded = (key) => {
+  expanded.value = expanded.value.includes(key)
+    ? expanded.value.filter((k) => k !== key)
+    : [...expanded.value, key]
 }
 
 onMounted(async () => {
   try {
     const res = await api.get('/constants')
-    rows.value = groupByValue(res.data)
+    rows.value = groupByConstant(res.data)
   } catch (err) {
     notify.error('Failed to load constants.', err)
   } finally {
@@ -211,11 +205,6 @@ onMounted(async () => {
 
 .constants-toolbar__help {
   color: var(--tx-2);
-}
-
-.kind-tags {
-  display: inline-flex;
-  gap: 6px;
 }
 
 .usedby {

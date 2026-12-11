@@ -360,7 +360,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="mc in constants" :key="mc.value">
+              <tr v-for="mc in constants" :key="`${mc.kind}:${mc.value}`">
                 <td class="mono cell-nowrap">{{ formatOffset(mc.value) }}</td>
                 <td>{{ CONSTANT_KIND_NAMES[mc.kind] }}</td>
                 <td class="muted">
