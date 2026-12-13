@@ -44,7 +44,12 @@ namespace CustomCharInfo.server.Controllers
                 MovesetId = m.MovesetId,
                 SlottedId = m.Moveset.SlottedId,
                 ModdedCharName = m.Moveset.ModdedCharName,
-                Subtitle = m.Moveset.Subtitle
+                Subtitle = m.Moveset.Subtitle,
+                ModderIds = m.Moveset.MovesetModders
+                    .Where(mm => mm.ShowOnCard)
+                    .OrderBy(mm => mm.ModderId)
+                    .Select(mm => mm.ModderId)
+                    .ToList()
             });
 
         [HttpGet("admin")]

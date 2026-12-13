@@ -33,7 +33,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/services/api'
 import { MediaKind } from '@/globals'
-import { mediaThumbUrl, pickRandomSpread } from '@/services/media'
+import { mediaThumbUrl, pickGalleryShown } from '@/services/media'
 import SectionHeading from '@/components/SectionHeading.vue'
 import Skeleton from '@/components/Skeleton.vue'
 
@@ -45,8 +45,7 @@ const shown = ref([])
 onMounted(async () => {
   try {
     const res = await api.get('/media/picks')
-    if (res.data.length >= SHOWN_COUNT)
-      shown.value = pickRandomSpread(res.data, SHOWN_COUNT, (item) => item.movesetId)
+    if (res.data.length >= SHOWN_COUNT) shown.value = pickGalleryShown(res.data, SHOWN_COUNT)
   } catch {
     shown.value = []
   } finally {

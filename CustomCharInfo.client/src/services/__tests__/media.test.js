@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   mediaThumbUrl,
   pickRandom,
-  pickRandomSpread,
+  pickGalleryShown,
   groupMediaByMoveset,
   pickedCount,
 } from '@/services/media'
@@ -39,27 +39,113 @@ describe('pickRandom', () => {
   })
 })
 
-describe('pickRandomSpread', () => {
-  const item = (id, movesetId) => ({ id, movesetId })
-  const byMoveset = (i) => i.movesetId
+describe('pickGalleryShown', () => {
+  const RUNS = 200
+  const image = (id, movesetId, modderIds = []) => ({
+    id,
+    movesetId,
+    modderIds,
+    kind: MediaKind.Image,
+  })
+  const video = (id, movesetId, modderIds = []) => ({
+    id,
+    movesetId,
+    modderIds,
+    kind: MediaKind.Video,
+  })
+  const movesetsOf = (drawn) => new Set(drawn.map((i) => i.movesetId))
+  const videosIn = (drawn) => drawn.filter((i) => i.kind === MediaKind.Video).length
 
   it('never repeats a moveset while enough movesets have picks', () => {
-    const items = [item(1, 'a'), item(2, 'a'), item(3, 'a'), item(4, 'b'), item(5, 'c')]
+    const items = [image(1, 'a'), image(2, 'a'), image(3, 'a'), image(4, 'b'), image(5, 'c')]
 
-    for (let run = 0; run < 50; run++) {
-      const drawn = pickRandomSpread(items, 3, byMoveset)
-      expect(new Set(drawn.map(byMoveset)).size).toBe(3)
+    for (let run = 0; run < RUNS; run++) {
+      expect(movesetsOf(pickGalleryShown(items, 3)).size).toBe(3)
     }
   })
 
-  it('fills the remaining places with repeats when movesets run out', () => {
-    const items = [item(1, 'a'), item(2, 'a'), item(3, 'a'), item(4, 'b')]
+  it('gives every moveset the same chance whatever its pick count', () => {
+    const items = [1, 2, 3, 4, 5].map((id) => image(id, 'big'))
+    for (const name of ['b', 'c', 'd', 'e', 'f']) items.push(image(name, name))
+    const runs = 3000
+    let bigShown = 0
 
-    const drawn = pickRandomSpread(items, 3, byMoveset)
+    for (let run = 0; run < runs; run++) {
+      if (movesetsOf(pickGalleryShown(items, 3)).has('big')) bigShown++
+    }
+
+    expect(bigShown / runs).toBeGreaterThan(0.42)
+    expect(bigShown / runs).toBeLessThan(0.58)
+  })
+
+  it('shows one video at most while images can fill the places', () => {
+    const items = [
+      video(1, 'a'),
+      video(2, 'b'),
+      image(3, 'b'),
+      video(4, 'c'),
+      image(5, 'd'),
+      image(6, 'e'),
+    ]
+
+    for (let run = 0; run < RUNS; run++) {
+      const drawn = pickGalleryShown(items, 3)
+      expect(drawn).toHaveLength(3)
+      expect(movesetsOf(drawn).size).toBe(3)
+      expect(videosIn(drawn)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('keeps movesets by one creator apart while enough creators have picks', () => {
+    const items = [
+      image(1, 'a', [1]),
+      image(2, 'b', [1, 2]),
+      image(3, 'c', [3]),
+      image(4, 'd', [4]),
+      image(5, 'e', [2]),
+    ]
+
+    for (let run = 0; run < RUNS; run++) {
+      const creators = pickGalleryShown(items, 3).flatMap((i) => i.modderIds)
+      expect(new Set(creators).size).toBe(creators.length)
+    }
+  })
+
+  it('repeats a creator before it repeats a moveset', () => {
+    const items = [image(1, 'a', [1]), image(2, 'a', [1]), image(3, 'b', [1]), image(4, 'c', [2])]
+
+    for (let run = 0; run < RUNS; run++) {
+      expect(movesetsOf(pickGalleryShown(items, 3)).size).toBe(3)
+    }
+  })
+
+  it('repeats a moveset before it shows a second video', () => {
+    const items = [image(1, 'a'), image(2, 'a'), video(3, 'b'), video(4, 'c')]
+
+    for (let run = 0; run < RUNS; run++) {
+      const drawn = pickGalleryShown(items, 3)
+      expect(drawn).toHaveLength(3)
+      expect(videosIn(drawn)).toBe(1)
+    }
+  })
+
+  it('shows a second video only when nothing else is left', () => {
+    const items = [video(1, 'a'), video(2, 'b'), image(3, 'c')]
+
+    const drawn = pickGalleryShown(items, 3)
 
     expect(drawn).toHaveLength(3)
-    expect(new Set(drawn.map((i) => i.id)).size).toBe(3)
-    expect(new Set(drawn.map(byMoveset)).size).toBe(2)
+    expect(videosIn(drawn)).toBe(2)
+  })
+
+  it('treats a pick without modder ids as having no creator', () => {
+    const items = [
+      { id: 1, movesetId: 'a' },
+      { id: 2, movesetId: 'b' },
+      { id: 3, movesetId: 'c' },
+    ]
+
+    expect(pickGalleryShown(items, 3)).toHaveLength(3)
   })
 })
 

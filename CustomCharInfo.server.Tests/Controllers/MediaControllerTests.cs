@@ -108,5 +108,22 @@ namespace CustomCharInfo.server.Tests.Controllers
             Assert.Equal("Char1", pick.ModdedCharName);
             Assert.Equal("one", pick.SlottedId);
         }
+
+        [Fact]
+        public async Task GetPicks_ListsOnlyTheModdersShownOnTheCard()
+        {
+            AddMoveset(1, "one");
+            SeedData.AddModder(_db.Context, 5, "modder-1", "Shown");
+            SeedData.AddModder(_db.Context, 6, "admin-1", "Hidden");
+            _db.Context.MovesetModders.Add(new MovesetModder { MovesetId = 1, ModderId = 5, ShowOnCard = true });
+            _db.Context.MovesetModders.Add(new MovesetModder { MovesetId = 1, ModderId = 6, ShowOnCard = false });
+            _db.Context.SaveChanges();
+            await CreateController("admin-1").SetPicks(new SetMediaPicksDto { MediaIds = new() { 11 } });
+
+            var result = await CreateController().GetPicks();
+
+            var pick = Assert.Single(Assert.IsType<List<MediaPickDto>>(Assert.IsType<OkObjectResult>(result.Result).Value));
+            Assert.Equal(new[] { 5 }, pick.ModderIds);
+        }
     }
 }

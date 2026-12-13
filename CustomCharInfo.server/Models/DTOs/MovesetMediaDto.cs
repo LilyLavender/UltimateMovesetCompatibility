@@ -20,6 +20,8 @@ namespace CustomCharInfo.server.Models.DTOs
         public string SlottedId { get; set; }
         public string ModdedCharName { get; set; }
         public string? Subtitle { get; set; }
+
+        public List<int> ModderIds { get; set; } = new();
     }
 
     public class SetMediaPicksDto

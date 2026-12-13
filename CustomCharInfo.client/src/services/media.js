@@ -14,20 +14,53 @@ export function pickRandom(items, count, random = Math.random) {
   return drawn
 }
 
-export function pickRandomSpread(items, count, keyOf, random = Math.random) {
-  const shuffled = pickRandom(items, items.length, random)
-  const seen = new Set()
-  const firsts = []
-  const repeats = []
-  for (const item of shuffled) {
-    const key = keyOf(item)
-    if (seen.has(key)) repeats.push(item)
-    else {
-      seen.add(key)
-      firsts.push(item)
+const GALLERY_ATTEMPTS = [
+  { sharedCreator: false, repeatMoveset: false, secondVideo: false },
+  { sharedCreator: true, repeatMoveset: false, secondVideo: false },
+  { sharedCreator: true, repeatMoveset: true, secondVideo: false },
+  { sharedCreator: true, repeatMoveset: true, secondVideo: true },
+]
+
+export function pickGalleryShown(items, count, random = Math.random) {
+  const byMoveset = new Map()
+  for (const item of items) {
+    if (!byMoveset.has(item.movesetId)) byMoveset.set(item.movesetId, [])
+    byMoveset.get(item.movesetId).push(item)
+  }
+  const movesets = pickRandom([...byMoveset.values()], byMoveset.size, random)
+
+  const drawn = []
+  const drawnMovesets = new Set()
+  const drawnCreators = new Set()
+  let hasVideo = false
+
+  for (const pass of GALLERY_ATTEMPTS) {
+    let progressed = true
+    while (progressed && drawn.length < count) {
+      progressed = false
+      for (const group of movesets) {
+        if (drawn.length >= count) break
+        const { movesetId, modderIds = [] } = group[0]
+        const repeat = drawnMovesets.has(movesetId)
+        if (repeat && !pass.repeatMoveset) continue
+        if (!repeat && !pass.sharedCreator && modderIds.some((id) => drawnCreators.has(id)))
+          continue
+        const open = group.filter(
+          (item) =>
+            !drawn.includes(item) &&
+            (pass.secondVideo || !hasVideo || item.kind !== MediaKind.Video)
+        )
+        if (!open.length) continue
+        const [item] = pickRandom(open, 1, random)
+        drawn.push(item)
+        drawnMovesets.add(movesetId)
+        modderIds.forEach((id) => drawnCreators.add(id))
+        if (item.kind === MediaKind.Video) hasVideo = true
+        progressed = true
+      }
     }
   }
-  return [...firsts, ...repeats].slice(0, count)
+  return drawn
 }
 
 // Group gallery items by moveset in the order movesets appear
