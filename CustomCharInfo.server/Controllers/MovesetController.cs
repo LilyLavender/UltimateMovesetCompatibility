@@ -50,12 +50,13 @@ namespace CustomCharInfo.server.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = int.MaxValue,
             [FromQuery] bool includeHidden = false,
-            [FromQuery] int? editorId = null
+            [FromQuery] int? editorId = null,
+            [FromQuery] bool? updatedOnly = null
         )
         {
             return Ok(await ListMovesetsAsync(
                 seriesId, releaseStateId, modderId, sort, privateOnly, adminPickOnly, upcomingOnly, recentOnly,
-                betaOnly, likedByUserId, page, pageSize, includeHidden, editorId, movesetIds: null));
+                betaOnly, likedByUserId, page, pageSize, includeHidden, editorId, movesetIds: null, updatedOnly));
         }
 
         // Movesets whose mod page is the given GameBanana mod.
@@ -88,7 +89,7 @@ namespace CustomCharInfo.server.Controllers
         private async Task<IEnumerable<object>> ListMovesetsAsync(
             int? seriesId, int? releaseStateId, int? modderId, string? sort, bool? privateOnly, bool? adminPickOnly,
             bool? upcomingOnly, bool? recentOnly, bool? betaOnly, string? likedByUserId, int page, int pageSize,
-            bool includeHidden, int? editorId, HashSet<int>? movesetIds)
+            bool includeHidden, int? editorId, HashSet<int>? movesetIds, bool? updatedOnly = null)
         {
             var user = await _userManager.GetRequesterSummaryAsync(_context, User);
 
@@ -152,6 +153,13 @@ namespace CustomCharInfo.server.Controllers
 
             if (adminPickOnly == true)
                 query = query.Where(x => x.Moveset.AdminPick == true && x.Moveset.PrivateMoveset != true);
+
+            // Home's "Recently updated" candidates. Month-after-release rule is applied by the client.
+            if (updatedOnly == true)
+                query = query.Where(x =>
+                    x.Moveset.GameBananaUpdatedAt != null
+                    && x.Moveset.ReleaseDate != null
+                    && x.Moveset.PrivateMoveset != true);
 
             if (betaOnly == true)
                 query = query.Where(x => x.Moveset.ReleaseStateId == ReleaseStates.OpenBeta);

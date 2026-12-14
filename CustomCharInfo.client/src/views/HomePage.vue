@@ -100,8 +100,10 @@ useHead({
   ],
 })
 
-// Every home section is drawn from the admin picks, so only those are requested.
+// Every home section but Recently updated is drawn from the admin picks.
 const adminPicks = ref([])
+
+const updateCandidates = ref([])
 
 // Recent and Upcoming show this many rows; the widest grid tier fits five cards per row, so ten is enough.
 const RELEASE_ROWS = 2
@@ -141,7 +143,7 @@ const measureRecentColumns = () => {
 
 const updatedMovesets = computed(() => {
   const shown = recentReleases.value.slice(0, recentColumns.value * RELEASE_ROWS)
-  return recentlyUpdated(adminPicks.value, new Set(shown.map((m) => m.movesetId)))
+  return recentlyUpdated(updateCandidates.value, new Set(shown.map((m) => m.movesetId)))
 })
 
 const showRecentlyUpdated = computed(
@@ -153,6 +155,15 @@ const betaMovesets = computed(() =>
 )
 
 const showBetaSection = computed(() => betaMovesets.value.length >= 3)
+
+const fetchUpdateCandidates = async () => {
+  try {
+    const res = await api.get('/movesets', { params: { updatedOnly: true } })
+    updateCandidates.value = res.data
+  } catch {
+    updateCandidates.value = []
+  }
+}
 
 const fetchLatestBlogPost = async () => {
   try {
@@ -191,7 +202,7 @@ onMounted(async () => {
     adminPicks.value = res.data
     loading.value = false
     nextTick(measureRecentColumns)
-    await fetchLatestBlogPost()
+    await Promise.all([fetchUpdateCandidates(), fetchLatestBlogPost()])
   } catch {
     siteDisabled.value = true
     await nextTick()

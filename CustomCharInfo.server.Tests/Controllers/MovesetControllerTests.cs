@@ -367,6 +367,28 @@ namespace CustomCharInfo.server.Tests.Controllers
         }
 
         [Fact]
+        public async Task GetMovesets_UpdatedOnly_ReturnsPublicReleasedMovesetsWithAnUpdate()
+        {
+            var updatedAt = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+            var released = new DateOnly(2026, 1, 10);
+
+            // Not an admin pick, so the filter can't depend on that flag.
+            AddMoveset(1, "Updated", releaseDate: released).GameBananaUpdatedAt = updatedAt;
+            AddMoveset(2, "Never updated", releaseDate: released);
+            AddMoveset(3, "No release date").GameBananaUpdatedAt = updatedAt;
+            AddMoveset(4, "Private", isPrivate: true, releaseDate: released).GameBananaUpdatedAt = updatedAt;
+            _db.Context.SaveChanges();
+
+            var controller = CreateController();
+
+            var result = await controller.GetMovesets(null, null, null, null, null, null, null, null, null, updatedOnly: true);
+
+            var movesets = Unwrap(result);
+            Assert.Single(movesets);
+            Assert.Equal("Updated", Prop<string>(movesets[0], "ModdedCharName"));
+        }
+
+        [Fact]
         public async Task GetMovesetsByGamebanana_MatchesExactModIdOnly()
         {
             AddMoveset(1, "Exact", modPageUrl: "https://gamebanana.com/mods/123");

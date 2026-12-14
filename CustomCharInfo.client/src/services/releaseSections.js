@@ -1,5 +1,5 @@
 import { ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
-import { compareDateOnlyStrings } from '@/services/dateOnly'
+import { compareDateOnlyStrings, dateOnlyStringToLocalDate } from '@/services/dateOnly'
 
 // Orders moveset list rows (from GET /movesets, which carries the release state by name) for the release-date sort.
 
@@ -41,6 +41,28 @@ function compareUnreleased(a, b) {
   if (a.releaseDate && b.releaseDate) return compareDateOnlyStrings(a.releaseDate, b.releaseDate)
   if (a.releaseDate || b.releaseDate) return a.releaseDate ? -1 : 1
   return compareByName(a, b)
+}
+
+const LIVE_NAMES = new Set(
+  [ReleaseState.Released, ReleaseState.PendingUpdate].map((id) => RELEASE_STATE_NAMES[id])
+)
+
+// Last update from GB (release date if none exist)
+const lastUpdateTime = (m) => {
+  if (m.gameBananaUpdatedAt) return Date.parse(m.gameBananaUpdatedAt)
+  return m.releaseDate ? dateOnlyStringToLocalDate(m.releaseDate).getTime() : null
+}
+
+export function byLastUpdate(movesets) {
+  return movesets
+    .filter((m) => LIVE_NAMES.has(m.releaseState))
+    .map((m) => ({ m, time: lastUpdateTime(m) }))
+    .sort((a, b) => {
+      if (a.time != null && b.time != null && a.time !== b.time) return b.time - a.time
+      if ((a.time == null) !== (b.time == null)) return a.time == null ? 1 : -1
+      return compareByName(a.m, b.m)
+    })
+    .map((x) => x.m)
 }
 
 export function releaseDateSections(movesets) {

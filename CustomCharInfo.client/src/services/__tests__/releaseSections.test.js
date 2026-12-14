@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { releaseDateSections, compareByName } from '@/services/releaseSections'
+import { releaseDateSections, byLastUpdate, compareByName } from '@/services/releaseSections'
 
 const m = (moddedCharName, releaseState, releaseDate = null, extra = {}) => ({
   moddedCharName,
@@ -88,6 +88,47 @@ describe('releaseDateSections', () => {
       'amy',
       'zed',
     ])
+  })
+})
+
+describe('byLastUpdate', () => {
+  const updated = (gameBananaUpdatedAt) => ({ gameBananaUpdatedAt })
+
+  it('sorts by the stored update, falling back to the release date, newest first', () => {
+    const list = byLastUpdate([
+      m('Old release, fresh update', 'Released', '2024-01-01', updated('2026-11-01T12:00:00Z')),
+      m('Never updated', 'Released', '2026-08-15'),
+      m('Updated a while ago', 'Pending Update', '2025-01-01', updated('2026-03-01T12:00:00Z')),
+      m('Newest release', 'Released', '2026-12-01'),
+    ])
+    expect(names(list)).toEqual([
+      'Newest release',
+      'Old release, fresh update',
+      'Never updated',
+      'Updated a while ago',
+    ])
+  })
+
+  it('keeps only released and pending update', () => {
+    const list = byLastUpdate([
+      m('Live', 'Released', '2026-01-01'),
+      m('Pending', 'Pending Update', '2025-01-01'),
+      m('Soon', 'Upcoming', '2027-01-01'),
+      m('Beta', 'Open Beta', '2026-06-01', updated('2026-11-01T12:00:00Z')),
+      m('Gone', 'Deprecated', '2023-01-01'),
+      m('Dropped', 'Canceled'),
+      m('No state', null, '2026-01-01'),
+    ])
+    expect(names(list)).toEqual(['Live', 'Pending'])
+  })
+
+  it('puts movesets with neither date last, by name', () => {
+    const list = byLastUpdate([
+      m('Zed', 'Released'),
+      m('Amy', 'Released'),
+      m('Dated', 'Released', '2020-01-01'),
+    ])
+    expect(names(list)).toEqual(['Dated', 'Amy', 'Zed'])
   })
 })
 

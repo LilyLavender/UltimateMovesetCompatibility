@@ -21,6 +21,7 @@
           :items="[
             { title: 'Alphabetical', value: 'alpha' },
             { title: 'Release date', value: 'releaseDate' },
+            { title: 'Last update', value: 'lastUpdate' },
             { title: 'Most popular', value: 'popularity' },
           ]"
         />
@@ -208,7 +209,7 @@ import SectionHeading from '@/components/SectionHeading.vue'
 import api from '@/services/api'
 import { isAdmin as isAdminUser } from '@/navigation'
 import { ItemType, BLOCKED_ACCEPTANCE_STATES, ReleaseState, RELEASE_STATE_NAMES } from '@/globals'
-import { releaseDateSections, compareByName } from '@/services/releaseSections'
+import { releaseDateSections, byLastUpdate, compareByName } from '@/services/releaseSections'
 import { hookName, compareHooks } from '@/services/hooks'
 import { hasDionysusRelease } from '@/services/dionysus'
 
@@ -401,6 +402,8 @@ const processedMovesets = computed(() => {
   // Sort
   if (sortMode.value === 'releaseDate') {
     return list
+  } else if (sortMode.value === 'lastUpdate') {
+    return byLastUpdate(list)
   } else if (sortMode.value === 'popularity') {
     list = list.filter((m) => !m.privateMoveset)
     list.sort(
